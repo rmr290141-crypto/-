@@ -1,0 +1,6 @@
+{
+  "name": "Chat Bondhu",
+  "description": "Chat Bondhu — চ্যাট বন্ধু: Modern Bengali-first social communication, voice rooms, HD audio & video calling, virtual gifting, and community entertainment platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
