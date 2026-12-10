@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FileText, Gift, Image as ImageIcon, Mic, Paperclip, Send, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { GIFT_CATALOG } from '../../data/mockData';
+import { GIFT_CATALOG } from '../../data/catalog';
 import { chatService } from '../../services/apiClient';
 import { ChatAttachment, Friend } from '../../types';
 import { GiftIcon } from '../common/GiftIcon';

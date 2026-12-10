@@ -24,7 +24,7 @@ import { Avatar } from '../components/common/Avatar';
 import { GiftIcon } from '../components/common/GiftIcon';
 import { RoomMediaPanel } from '../components/voice/RoomMediaPanel';
 import { useApp } from '../context/AppContext';
-import { GIFT_CATALOG } from '../data/mockData';
+import { GIFT_CATALOG } from '../data/catalog';
 import { voiceRoomService } from '../services/apiClient';
 import { RoomRole, VoiceSeat } from '../types';
 

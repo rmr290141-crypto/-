@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Crown, Gem } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { VIP_PLANS } from '../data/mockData';
+import { VIP_PLANS } from '../data/catalog';
 
 export function VipPage() {
   const { t, language, currentUser, activateVipPreview, deactivateVipPreview } = useApp();

@@ -79,6 +79,8 @@ export interface TranslationBundle {
     mandatoryPasswordBadge: string;
     ownerApprovalRequiredError: string;
     adminApprovalNote: string;
+    networkError: string;
+    serverError: string;
   };
   home: {
     greetingPrefix: string;
@@ -562,6 +564,8 @@ export const translations: Record<Language, TranslationBundle> = {
       mandatoryPasswordBadge: 'স্থায়ী ওনার লক সক্রিয়',
       ownerApprovalRequiredError: 'স্থায়ী ওনার Rakib-এর অনুমোদন ছাড়া অ্যাডমিন বা মডারেটর ক্ষমতা সক্রিয় হবে না।',
       adminApprovalNote: 'শুধুমাত্র স্থায়ী ওনার Rakib (rmr290141@gmail.com) কর্তৃক অনুমোদিত অ্যাডমিন ও সুপার অ্যাডমিনরাই এই পোর্টালে প্রবেশ করতে পারবেন।',
+      networkError: 'সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি। অনুগ্রহ করে ইন্টারনেট বা সার্ভার চালু আছে কিনা দেখুন।',
+      serverError: 'সার্ভারে সাময়িক ত্রুটি হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
     },
     home: {
       greetingPrefix: 'শুভ সময়',
@@ -1043,6 +1047,8 @@ export const translations: Record<Language, TranslationBundle> = {
       mandatoryPasswordBadge: 'Permanent Owner Lock Active',
       ownerApprovalRequiredError: 'Admin and Moderator authority requires explicit approval from Permanent Owner Rakib.',
       adminApprovalNote: 'Only Admins and Super Admins approved by Permanent Owner Rakib (rmr290141@gmail.com) may sign in here.',
+      networkError: 'Unable to reach the server. Please check your connection or try again shortly.',
+      serverError: 'A temporary server error occurred. Please try again.',
     },
     home: {
       greetingPrefix: 'Good to see you',

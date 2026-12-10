@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Avatar } from '../components/common/Avatar';
 import { useApp } from '../context/AppContext';
-import { ASSETS } from '../data/mockData';
+import { ASSETS } from '../data/catalog';
 
 export function HomePage() {
   const {

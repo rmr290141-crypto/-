@@ -11,7 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { GIFT_CATALOG } from '../../data/mockData';
+import { GIFT_CATALOG } from '../../data/catalog';
 import { Avatar } from '../common/Avatar';
 
 export function CallOverlay() {

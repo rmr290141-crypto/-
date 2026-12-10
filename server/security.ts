@@ -18,15 +18,78 @@ export function hashPassword(password: string): string {
   return `${salt}:${derived}`;
 }
 
-export function verifyPassword(password: string, storedHash: string): boolean {
+export function needsPasswordRehash(storedHash: string): boolean {
   const parts = storedHash.split(':');
-  if (parts.length !== 2) return false;
-  const [salt, keyHex] = parts;
-  if (!salt || !keyHex) return false;
-  const expectedBuf = Buffer.from(keyHex, 'hex');
-  const actualBuf = crypto.scryptSync(password, salt, 64);
-  if (expectedBuf.length !== actualBuf.length) return false;
-  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+  return !(parts.length === 2 && /^[0-9a-f]{32}$/i.test(parts[0]) && /^[0-9a-f]{128}$/i.test(parts[1]));
+}
+
+function safeTimingEqualHex(aHex: string, bBuf: Buffer): boolean {
+  if (!/^[0-9a-f]+$/i.test(aHex) || aHex.length % 2 !== 0) return false;
+  const aBuf = Buffer.from(aHex, 'hex');
+  if (aBuf.length !== bBuf.length) return false;
+  return crypto.timingSafeEqual(aBuf, bBuf);
+}
+
+export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || typeof storedHash !== 'string') return false;
+  const parts = storedHash.split(':');
+
+  // Primary format: <salt>:<scryptHex>
+  if (parts.length === 2 && parts[0] !== 'sha256') {
+    const [salt, keyHex] = parts;
+    if (!salt || !keyHex || !/^[0-9a-f]+$/i.test(keyHex) || keyHex.length % 2 !== 0) {
+      return false;
+    }
+    const keyLen = keyHex.length / 2;
+    if (keyLen < 16 || keyLen > 128) return false;
+    const actualBuf = crypto.scryptSync(password, salt, keyLen);
+    return safeTimingEqualHex(keyHex, actualBuf);
+  }
+
+  // Legacy scrypt:<salt>:<hex>
+  if (parts.length === 3 && parts[0] === 'scrypt') {
+    const [, salt, keyHex] = parts;
+    if (!salt || !keyHex || !/^[0-9a-f]+$/i.test(keyHex) || keyHex.length % 2 !== 0) {
+      return false;
+    }
+    const keyLen = keyHex.length / 2;
+    if (keyLen < 16 || keyLen > 128) return false;
+    const actualBuf = crypto.scryptSync(password, salt, keyLen);
+    return safeTimingEqualHex(keyHex, actualBuf);
+  }
+
+  // Legacy sha256:<hex> or sha256:<salt>:<hex>
+  if (parts[0] === 'sha256' && (parts.length === 2 || parts.length === 3)) {
+    const salt = parts.length === 3 ? parts[1] : '';
+    const expectedHex = parts.length === 3 ? parts[2] : parts[1];
+    const actualBuf = crypto
+      .createHash('sha256')
+      .update(salt ? `${salt}:${password}` : password)
+      .digest();
+    return safeTimingEqualHex(expectedHex, actualBuf);
+  }
+
+  // Legacy pbkdf2:<iterations>:<salt>:<hex>
+  if (parts.length === 4 && parts[0] === 'pbkdf2') {
+    const iterations = Number(parts[1]);
+    const salt = parts[2];
+    const keyHex = parts[3];
+    if (
+      !Number.isFinite(iterations) ||
+      iterations < 1000 ||
+      iterations > 1_000_000 ||
+      !salt ||
+      !keyHex ||
+      !/^[0-9a-f]+$/i.test(keyHex) ||
+      keyHex.length % 2 !== 0
+    ) {
+      return false;
+    }
+    const actualBuf = crypto.pbkdf2Sync(password, salt, iterations, keyHex.length / 2, 'sha256');
+    return safeTimingEqualHex(keyHex, actualBuf);
+  }
+
+  return false;
 }
 
 export interface SessionTokenPayload {

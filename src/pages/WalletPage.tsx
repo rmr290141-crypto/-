@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { GiftIcon } from '../components/common/GiftIcon';
 import { useApp } from '../context/AppContext';
-import { GIFT_CATALOG } from '../data/mockData';
+import { GIFT_CATALOG } from '../data/catalog';
 import { buildWhatsAppLink, validatePaymentPhone } from '../services/apiClient';
 
 export function WalletPage() {

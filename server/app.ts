@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import {
   hashPassword,
   LoginRateLimiter,
+  needsPasswordRehash,
   signSessionToken,
   verifyPassword,
   verifySessionToken,
@@ -419,6 +420,11 @@ export function createChatBondhuApp(customStore?: ServerStore) {
       return;
     }
 
+    if (needsPasswordRehash(user.passwordHash)) {
+      user.passwordHash = hashPassword(password);
+      saveStore(store);
+    }
+
     rateLimiter.reset(rateKey);
     const session = signSessionToken(user.id, user.tokenVersion);
     res.json({
@@ -521,6 +527,10 @@ export function createChatBondhuApp(customStore?: ServerStore) {
       return;
     }
 
+    if (needsPasswordRehash(user.passwordHash)) {
+      user.passwordHash = hashPassword(password);
+    }
+
     rateLimiter.reset(rateKey);
     const session = signSessionToken(user.id, user.tokenVersion);
     logAudit({
@@ -619,6 +629,10 @@ export function createChatBondhuApp(customStore?: ServerStore) {
         error: user.banned ? 'ACCOUNT_BANNED' : 'ACCOUNT_SUSPENDED',
       });
       return;
+    }
+
+    if (needsPasswordRehash(user.passwordHash)) {
+      user.passwordHash = hashPassword(password);
     }
 
     rateLimiter.reset(rateKey);
@@ -2159,6 +2173,29 @@ export function createChatBondhuApp(customStore?: ServerStore) {
       res.json({ ok: true, roomId, action });
     },
   );
+
+  // Explicit JSON 404 for unknown API routes so production SPA fallback never serves HTML to API calls
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ ok: false, error: 'API_ROUTE_NOT_FOUND' });
+  });
+
+  // Consistent JSON error handling for malformed JSON payloads and unexpected API failures
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'type' in err &&
+      (err as { type?: string }).type === 'entity.parse.failed'
+    ) {
+      res.status(400).json({ ok: false, error: 'INVALID_JSON_BODY' });
+      return;
+    }
+    if (req.path.startsWith('/api')) {
+      res.status(500).json({ ok: false, error: 'INTERNAL_SERVER_ERROR' });
+      return;
+    }
+    next(err);
+  });
 
   return { app, store, rateLimiter };
 }

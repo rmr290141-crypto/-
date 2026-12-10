@@ -640,10 +640,18 @@ export function createInitialStore(customDbPath?: string): ServerStore {
       base.revokedTokens = new Set(persisted.revokedTokens);
     }
 
-    // Repair any legacy sample users whose passwordHash was previously empty & ensure seeded moderator approval flag
+    // Repair any legacy sample users whose passwordHash was previously empty, hydrate missing arrays & ensure seeded moderator approval flag
     let repairedSampleHashes = false;
     const samplePassword = getSampleUserSeedPassword();
     for (const user of base.users) {
+      if (!Array.isArray(user.assignedRoomIds)) {
+        user.assignedRoomIds = [];
+        repairedSampleHashes = true;
+      }
+      if (typeof user.tokenVersion !== 'number' || user.tokenVersion < 1) {
+        user.tokenVersion = 1;
+        repairedSampleHashes = true;
+      }
       if (SAMPLE_USER_IDS.has(user.id) && (!user.passwordHash || !user.passwordHash.includes(':'))) {
         user.passwordHash = hashPassword(samplePassword);
         repairedSampleHashes = true;
@@ -751,6 +759,15 @@ export function createInitialStore(customDbPath?: string): ServerStore {
   } else if (existingOwner) {
     // Keep Permanent Owner identity locked across restarts without overwriting rotated passwordHash
     let updatedMeta = false;
+    if (process.env.CHAT_BONDHU_OWNER_EMAIL?.trim() && normalizeIdentifier(existingOwner.phoneOrEmail) !== envOwnerEmail) {
+      existingOwner.phoneOrEmail = envOwnerEmail;
+      updatedMeta = true;
+    }
+    if (!existingOwner.passwordHash && envOwnerInitPass && envOwnerInitPass.length >= 8) {
+      existingOwner.passwordHash = hashPassword(envOwnerInitPass);
+      existingOwner.mustChangePassword = true;
+      updatedMeta = true;
+    }
     if (existingOwner.ownerLocked !== true) {
       existingOwner.ownerLocked = true;
       updatedMeta = true;

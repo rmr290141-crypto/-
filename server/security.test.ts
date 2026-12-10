@@ -1238,3 +1238,142 @@ test('Persistent SQLite Database preserves Permanent Owner identity, approved Ad
     }
   }
 });
+
+test('Legacy password hash compatibility, automatic scrypt rehash, JSON 404/400 API handling & duplicate BD phone blocking', async () => {
+  const crypto = await import('node:crypto');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-legacy-'));
+  const dbPath = path.join(tmpDir, 'legacy.sqlite');
+
+  try {
+    const store = createInitialStore(dbPath);
+    const { needsPasswordRehash, verifyPassword } = await import('./security.ts');
+    const { saveStore } = await import('./store.ts');
+
+    const legacyShaPass = 'LegacySha#2026';
+    const legacyPbkdf2Pass = 'LegacyPbkdf2#2026';
+    const pbkdf2Salt = 'legacysalt16bytes';
+    const pbkdf2Hash = crypto
+      .pbkdf2Sync(legacyPbkdf2Pass, pbkdf2Salt, 10000, 32, 'sha256')
+      .toString('hex');
+
+    store.users.push(
+      {
+        id: 'u-legacy-sha',
+        bondhuId: 'CB-41001',
+        name: 'Legacy SHA User',
+        nameBn: 'পুরোনো ইউজার',
+        phoneOrEmail: '01755667788',
+        passwordHash: `sha256:s1:${crypto.createHash('sha256').update(`s1:${legacyShaPass}`).digest('hex')}`,
+        avatar: '/src/assets/images/avatar_user_1_1796810499191.jpg',
+        bio: '',
+        bioBn: '',
+        city: 'Dhaka',
+        cityBn: 'ঢাকা',
+        platformRole: 'user',
+        vipTier: 'none',
+        diamonds: 100,
+        friendsCount: 1,
+        followersCount: 1,
+        giftsReceivedCount: 0,
+        joinedAt: '2025-01-01',
+        status: 'online',
+        verified: false,
+        suspended: false,
+        banned: false,
+        tokenVersion: 1,
+        assignedRoomIds: [],
+      },
+      {
+        id: 'u-legacy-pbkdf2',
+        bondhuId: 'CB-41002',
+        name: 'Legacy PBKDF2 User',
+        nameBn: 'পুরোনো ইউজার ২',
+        phoneOrEmail: 'legacy.pbkdf2@example.com',
+        passwordHash: `pbkdf2:10000:${pbkdf2Salt}:${pbkdf2Hash}`,
+        avatar: '/src/assets/images/avatar_user_2_1796810499485.jpg',
+        bio: '',
+        bioBn: '',
+        city: 'Sylhet',
+        cityBn: 'সিলেট',
+        platformRole: 'user',
+        vipTier: 'none',
+        diamonds: 100,
+        friendsCount: 1,
+        followersCount: 1,
+        giftsReceivedCount: 0,
+        joinedAt: '2025-01-01',
+        status: 'online',
+        verified: false,
+        suspended: false,
+        banned: false,
+        tokenVersion: 1,
+        assignedRoomIds: [],
+      },
+    );
+    saveStore(store);
+
+    const instance = createChatBondhuApp(createInitialStore(dbPath));
+    const server = http.createServer(instance.app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address();
+    assert.ok(addr && typeof addr === 'object');
+    const baseUrl = `http://127.0.0.1:${addr.port}/api/v1`;
+
+    try {
+      // 1. Legacy SHA-256 account logs in using +880 format with spaces & upgrades to scrypt
+      const shaLogin = await jsonFetch(`${baseUrl}/auth/login`, {
+        method: 'POST',
+        body: { phoneOrEmail: '+880 1755-667788', password: legacyShaPass },
+      });
+      assert.equal(shaLogin.status, 200);
+      const upgradedShaUser = instance.store.users.find((u) => u.id === 'u-legacy-sha');
+      assert.ok(upgradedShaUser);
+      assert.equal(needsPasswordRehash(upgradedShaUser.passwordHash), false);
+      assert.equal(verifyPassword(legacyShaPass, upgradedShaUser.passwordHash), true);
+
+      // 2. Duplicate registration using Bengali digits for same BD phone is blocked (409)
+      const dupBdReg = await jsonFetch(`${baseUrl}/auth/register`, {
+        method: 'POST',
+        body: {
+          name: 'Duplicate Test',
+          phoneOrEmail: '০১৭৫৫-৬৬৭৭৮৮',
+          password: 'NewUserPass#2026',
+          city: 'Dhaka',
+        },
+      });
+      assert.equal(dupBdReg.status, 409);
+      assert.equal(dupBdReg.data.error, 'ACCOUNT_ALREADY_EXISTS');
+
+      // 3. Legacy PBKDF2 account logs in with uppercase email & upgrades to scrypt
+      const pbkdf2Login = await jsonFetch(`${baseUrl}/auth/login`, {
+        method: 'POST',
+        body: { phoneOrEmail: 'LEGACY.PBKDF2@EXAMPLE.COM', password: legacyPbkdf2Pass },
+      });
+      assert.equal(pbkdf2Login.status, 200);
+      const upgradedPbkdf2User = instance.store.users.find((u) => u.id === 'u-legacy-pbkdf2');
+      assert.ok(upgradedPbkdf2User);
+      assert.equal(needsPasswordRehash(upgradedPbkdf2User.passwordHash), false);
+
+      // 4. Unknown API route returns JSON 404 (not HTML)
+      const missingApi = await jsonFetch(`${baseUrl}/nonexistent-route`);
+      assert.equal(missingApi.status, 404);
+      assert.equal(missingApi.data.error, 'API_ROUTE_NOT_FOUND');
+
+      // 5. Malformed JSON returns JSON 400
+      const badJsonRes = await fetch(`${baseUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"phoneOrEmail":',
+      });
+      assert.equal(badJsonRes.status, 400);
+      const badJsonData = await badJsonRes.json();
+      assert.equal(badJsonData.error, 'INVALID_JSON_BODY');
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

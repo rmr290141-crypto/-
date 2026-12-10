@@ -6,7 +6,7 @@ import {
   INITIAL_RECENT_ACTIVITY,
   INITIAL_TRANSACTIONS,
   INITIAL_VOICE_ROOMS,
-} from '../data/mockData';
+} from '../data/catalog';
 import { TranslationBundle, translations } from '../i18n/translations';
 import {
   adminService,
@@ -373,10 +373,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return t.profile.staffRequestAlreadyPendingError;
         case 'WEAK_ADMIN_PASSWORD':
           return t.ownerConsole.staffPasswordLabel;
+        case 'WEAK_NEW_PASSWORD':
+          return t.auth.passwordLengthError;
         case 'OWNER_LOCKED_PERMANENT':
         case 'CANNOT_MODIFY_PERMANENT_OWNER':
           return t.admin.permanentOwnerLockedBadge;
+        case 'NETWORK_ERROR':
+          return t.auth.networkError;
+        case 'INVALID_JSON_BODY':
+        case 'API_ROUTE_NOT_FOUND':
+        case 'INTERNAL_SERVER_ERROR':
+          return t.auth.serverError;
         default:
+          if (code && code.startsWith('HTTP_5')) {
+            return t.auth.serverError;
+          }
           return t.auth.invalidFields;
       }
     },

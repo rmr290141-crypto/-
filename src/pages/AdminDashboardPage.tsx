@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Avatar } from '../components/common/Avatar';
 import { useApp } from '../context/AppContext';
-import { BACKEND_CONTRACTS } from '../data/mockData';
+import { BACKEND_CONTRACTS } from '../data/catalog';
 
 export function AdminDashboardPage() {
   const {
