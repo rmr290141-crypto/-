@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 
+export function hasPersistentJwtSecret(): boolean {
+  const envSecret = process.env.CHAT_BONDHU_JWT_SECRET?.trim();
+  return Boolean(envSecret && envSecret.length >= 16);
+}
+
 function getSigningSecret(): string {
   const envSecret = process.env.CHAT_BONDHU_JWT_SECRET?.trim();
   return envSecret && envSecret.length >= 16 ? envSecret : EPHEMERAL_FALLBACK_SECRET;

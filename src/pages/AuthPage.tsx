@@ -34,7 +34,6 @@ export function AuthPage() {
     login,
     register,
     loginDemoUser,
-    bootstrapSuperAdmin,
     loginAdmin,
     loginOwner,
   } = useApp();
@@ -49,7 +48,6 @@ export function AuthPage() {
   const [city, setCity] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState<string>(ASSETS.avatar2);
 
-  const [privName, setPrivName] = useState('');
   const [privEmail, setPrivEmail] = useState('');
   const [privPassword, setPrivPassword] = useState('');
 
@@ -126,25 +124,6 @@ export function AuthPage() {
 
     if (!validateEmailOrPhone(privEmail)) {
       setFormError(t.auth.identifierInvalidError);
-      return;
-    }
-
-    if (privilegedTab === 'admin' && adminStatus.adminSetupRequired) {
-      if (privPassword.trim().length < 8) {
-        setFormError(t.profile.newPasswordLabel);
-        return;
-      }
-      setSubmitting(true);
-      try {
-        const res = await bootstrapSuperAdmin({
-          name: privName.trim() || 'Super Administrator',
-          email: privEmail.trim(),
-          password: privPassword,
-        });
-        if (!res.ok) setFormError(res.error ?? t.auth.unauthorizedAdminError);
-      } finally {
-        setSubmitting(false);
-      }
       return;
     }
 
@@ -397,6 +376,9 @@ export function AuthPage() {
                           }`}
                         />
                       </div>
+                      <p className="text-[11px] text-[#6E6287] mt-1">
+                        {t.auth.phoneFormatHint}
+                      </p>
                       {fieldErrors.phoneOrEmail && (
                         <p className="text-xs font-medium text-rose-700 mt-1">
                           {fieldErrors.phoneOrEmail}
@@ -531,36 +513,16 @@ export function AuthPage() {
 
                 <div className="p-4 rounded-2xl bg-[#FAF8FC] border border-[#E5D9F2] space-y-1">
                   <h2 className="text-sm font-bold text-[#1A1329]">
-                    {privilegedTab === 'admin'
-                      ? adminStatus.adminSetupRequired
-                        ? t.auth.adminBootstrapTitle
-                        : t.auth.adminLoginTitle
-                      : t.auth.ownerLoginTitle}
+                    {privilegedTab === 'admin' ? t.auth.adminLoginTitle : t.auth.ownerLoginTitle}
                   </h2>
                   <p className="text-xs text-[#53486B] leading-relaxed">
                     {privilegedTab === 'admin'
-                      ? adminStatus.adminSetupRequired
-                        ? t.auth.adminBootstrapSubtitle
-                        : t.auth.adminLoginSubtitle
+                      ? t.auth.adminApprovalNote
                       : t.auth.ownerLoginSubtitle}
                   </p>
                 </div>
 
                 <form onSubmit={handlePrivilegedSubmit} noValidate className="space-y-4">
-                  {privilegedTab === 'admin' && adminStatus.adminSetupRequired && (
-                    <div>
-                      <label className="block text-xs font-semibold text-[#4E3D6E] mb-1.5">
-                        {t.auth.adminNameLabel}
-                      </label>
-                      <input
-                        type="text"
-                        value={privName}
-                        onChange={(e) => setPrivName(e.target.value)}
-                        placeholder="Super Administrator"
-                        className="w-full min-h-[46px] px-4 rounded-xl border border-[#E5D9F2] bg-[#FAF8FC] text-sm text-[#1A1329] focus:outline-none focus:border-purple-600 focus:bg-white"
-                      />
-                    </div>
-                  )}
 
                   <div>
                     <label className="block text-xs font-semibold text-[#4E3D6E] mb-1.5">
@@ -569,7 +531,7 @@ export function AuthPage() {
                     <div className="relative">
                       <Mail className="h-4 w-4 text-[#8B7DA8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
-                        type="email"
+                        type="text"
                         value={privEmail}
                         onChange={(e) => setPrivEmail(e.target.value)}
                         placeholder="admin@example.com"
@@ -608,11 +570,7 @@ export function AuthPage() {
                     disabled={submitting}
                     className="w-full min-h-[48px] rounded-xl bg-[#1A1329] hover:bg-[#2C2144] text-white text-sm font-semibold transition-all shadow-sm disabled:opacity-60"
                   >
-                    {privilegedTab === 'admin'
-                      ? adminStatus.adminSetupRequired
-                        ? t.auth.adminBootstrapBtn
-                        : t.auth.adminLoginBtn
-                      : t.auth.ownerLoginBtn}
+                    {privilegedTab === 'admin' ? t.auth.adminLoginBtn : t.auth.ownerLoginBtn}
                   </button>
                 </form>
 

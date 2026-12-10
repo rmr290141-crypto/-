@@ -38,9 +38,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const displayName = language === 'bn' ? currentUser.nameBn : currentUser.name;
 
   const isPrivilegedAdmin =
-    currentUser.platformRole === 'super_admin' || currentUser.platformRole === 'admin';
-  const isPrivilegedOwner =
-    currentUser.platformRole === 'owner' || currentUser.platformRole === 'super_admin';
+    (currentUser.platformRole === 'super_admin' || currentUser.platformRole === 'admin') &&
+    currentUser.approvedByOwner === true &&
+    currentUser.adminApprovalStatus === 'approved';
+  const isPrivilegedOwner = currentUser.platformRole === 'owner';
 
   const bannerText =
     language === 'bn'

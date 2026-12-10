@@ -69,6 +69,16 @@ export interface TranslationBundle {
     accountBannedError: string;
     accountExistsError: string;
     privilegedRegBlockedError: string;
+    invalidCredentialsError: string;
+    phoneFormatHint: string;
+    ownerSecretNotConfiguredError: string;
+    permanentOwnerEmailReservedError: string;
+    newPasswordMustDifferError: string;
+    mandatoryPasswordTitle: string;
+    mandatoryPasswordSubtitle: string;
+    mandatoryPasswordBadge: string;
+    ownerApprovalRequiredError: string;
+    adminApprovalNote: string;
   };
   home: {
     greetingPrefix: string;
@@ -205,6 +215,26 @@ export interface TranslationBundle {
     announcementPrefix: string;
     giftSentToast: string;
     noPermission: string;
+    mediaStageTitle: string;
+    mediaTabAudioVideo: string;
+    mediaTabConverter: string;
+    mediaTabYoutube: string;
+    mediaTabPhoto: string;
+    pickMediaBtn: string;
+    shareToStageBtn: string;
+    clearMediaBtn: string;
+    youtubePlaceholder: string;
+    youtubePlayBtn: string;
+    youtubeInvalidError: string;
+    convertToWavBtn: string;
+    convertingLabel: string;
+    downloadWavBtn: string;
+    converterDesc: string;
+    converterUnsupportedNote: string;
+    pickPhotoBtn: string;
+    sharedByLabel: string;
+    recordVoiceBtn: string;
+    stopRecordBtn: string;
   };
   call: {
     audioCallTitle: string;
@@ -241,6 +271,30 @@ export interface TranslationBundle {
     transactionsTitle: string;
     noTransactions: string;
     bonusLabel: string;
+    paymentNumbersTitle: string;
+    bkashLabel: string;
+    nagadLabel: string;
+    whatsappSupportLabel: string;
+    whatsappContactBtn: string;
+    requestTopupTitle: string;
+    selectPackageLabel: string;
+    paymentMethodLabel: string;
+    senderNumberLabel: string;
+    senderNumberPlaceholder: string;
+    trxIdLabel: string;
+    trxIdPlaceholder: string;
+    submitPaymentBtn: string;
+    paymentPendingTitle: string;
+    paymentPendingHint: string;
+    myPaymentRequestsTitle: string;
+    noPaymentRequests: string;
+    statusPending: string;
+    statusApproved: string;
+    statusRejected: string;
+    duplicateTrxError: string;
+    invalidTrxError: string;
+    invalidPaymentPhoneError: string;
+    priceBdtUnit: string;
   };
   vip: {
     title: string;
@@ -281,6 +335,17 @@ export interface TranslationBundle {
     changePasswordBtn: string;
     passwordUpdatedSuccess: string;
     passwordIncorrectError: string;
+    staffApplyTitle: string;
+    staffApplySubtitle: string;
+    staffApplyRoleLabel: string;
+    staffApplyReasonLabel: string;
+    staffApplyReasonPlaceholder: string;
+    staffApplyBtn: string;
+    staffStatusPending: string;
+    staffStatusApproved: string;
+    staffStatusRejected: string;
+    staffStatusRevoked: string;
+    staffRequestAlreadyPendingError: string;
   };
   ownerConsole: {
     title: string;
@@ -291,6 +356,67 @@ export interface TranslationBundle {
     openRoomBtn: string;
     accessDeniedTitle: string;
     accessDeniedDesc: string;
+    tabUsers: string;
+    tabPayments: string;
+    tabRequests: string;
+    tabDiamonds: string;
+    tabRooms: string;
+    searchUsersPlaceholder: string;
+    paymentSettingsTitle: string;
+    bkashInputLabel: string;
+    nagadInputLabel: string;
+    whatsappInputLabel: string;
+    savePaymentSettingsBtn: string;
+    paymentSettingsSaved: string;
+    diamondManageTitle: string;
+    selectUserLabel: string;
+    diamondActionLabel: string;
+    actionFreeGrant: string;
+    actionAddDiamonds: string;
+    actionDeductDiamonds: string;
+    diamondAmountLabel: string;
+    diamondReasonLabel: string;
+    applyDiamondBtn: string;
+    packagesManageTitle: string;
+    createPackageBtn: string;
+    packageNameLabel: string;
+    packageNameBnLabel: string;
+    packageDiamondsLabel: string;
+    packageBonusLabel: string;
+    packagePriceLabel: string;
+    packageActiveLabel: string;
+    packageClosedLabel: string;
+    toggleActiveBtn: string;
+    toggleCloseBtn: string;
+    requestsTitle: string;
+    approveBtn: string;
+    rejectBtn: string;
+    ledgerTitle: string;
+    tabAdmins: string;
+    adminGovTitle: string;
+    adminGovSubtitle: string;
+    createAdminCardTitle: string;
+    createModCardTitle: string;
+    modeNewAccountLabel: string;
+    modeExistingUserLabel: string;
+    staffNameLabel: string;
+    staffEmailLabel: string;
+    staffPasswordLabel: string;
+    staffRoleLabel: string;
+    staffNoteLabel: string;
+    createNewAdminBtn: string;
+    createModeratorBtn: string;
+    pendingRequestsTitle: string;
+    noPendingAdminRequests: string;
+    approveAdminBtn: string;
+    rejectAdminBtn: string;
+    allAdminsTitle: string;
+    allModeratorsTitle: string;
+    removeAdminBtn: string;
+    removeModeratorBtn: string;
+    permissionHistoryTitle: string;
+    noPermissionHistory: string;
+    assignedRoomsLabel: string;
   };
   admin: {
     title: string;
@@ -302,6 +428,7 @@ export interface TranslationBundle {
     tabUsers: string;
     tabRooms: string;
     tabReports: string;
+    tabPayments: string;
     tabAuditLogs: string;
     tabSettings: string;
     tabArchitecture: string;
@@ -344,8 +471,14 @@ export interface TranslationBundle {
     settingsBannerPlaceholder: string;
     saveSettingsBtn: string;
     superAdminOnlyNote: string;
+    permanentOwnerLockedBadge: string;
     accessDeniedTitle: string;
     accessDeniedDesc: string;
+    ownerControlledBadge: string;
+    nominateAdminBtn: string;
+    nominateModBtn: string;
+    nominationSentToast: string;
+    ownerApprovalGateNote: string;
   };
 }
 
@@ -406,19 +539,29 @@ export const translations: Record<Language, TranslationBundle> = {
       adminLoginTitle: 'সুরক্ষিত অ্যাডমিন পোর্টাল',
       adminLoginSubtitle: 'শুধুমাত্র অনুমোদিত সুপার অ্যাডমিন বা অ্যাডমিন অ্যাকাউন্ট থেকে সার্ভার-যাচাইকৃত পাসওয়ার্ড দিয়ে প্রবেশ করুন।',
       adminLoginBtn: 'অ্যাডমিন পোর্টালে প্রবেশ',
-      ownerLoginTitle: 'সুরক্ষিত ওনার পোর্টাল',
-      ownerLoginSubtitle: 'শুধুমাত্র সুপার অ্যাডমিন কর্তৃক নিয়োগপ্রাপ্ত অনুমোদিত ওনারগণ এখানে লগইন করতে পারবেন।',
+      ownerLoginTitle: 'স্থায়ী ওনার পোর্টাল (Rakib)',
+      ownerLoginSubtitle: 'শুধুমাত্র সার্ভার-নির্ধারিত স্থায়ী ওনার ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করা যাবে।',
       ownerLoginBtn: 'ওনার পোর্টালে প্রবেশ',
       adminEmailLabel: 'অ্যাডমিন / ওনার ইমেইল',
       adminNameLabel: 'সুপার অ্যাডমিনের নাম',
       rateLimitedError: 'অতিরিক্ত ব্যর্থ প্রচেষ্টার কারণে লগইন সাময়িকভাবে সীমাবদ্ধ করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
       usePrivilegedPortalError: 'এই অ্যাকাউন্টের জন্য নিচের সুরক্ষিত অ্যাডমিন/ওনার পোর্টাল ব্যবহার করুন।',
       unauthorizedAdminError: 'অবৈধ অ্যাডমিন তথ্য অথবা এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।',
-      unauthorizedOwnerError: 'অবৈধ ওনার তথ্য অথবা সুপার অ্যাডমিন কর্তৃক ওনার অনুমোদিত নয়।',
+      unauthorizedOwnerError: 'অবৈধ ওনার ইমেইল অথবা পাসওয়ার্ড। শুধুমাত্র স্থায়ী ওনার প্রবেশ করতে পারবেন।',
       accountSuspendedError: 'আপনার অ্যাকাউন্ট সাময়িকভাবে স্থগিত রয়েছে।',
       accountBannedError: 'নিরাপত্তা নীতি ভঙ্গের কারণে এই অ্যাকাউন্ট স্থায়ীভাবে নিষিদ্ধ করা হয়েছে।',
       accountExistsError: 'এই ইমেইল বা মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।',
       privilegedRegBlockedError: 'সাধারণ নিবন্ধনের মাধ্যমে অ্যাডমিন বা ওনার অ্যাকাউন্ট তৈরি করা নিষিদ্ধ।',
+      invalidCredentialsError: 'ফোন/ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।',
+      phoneFormatHint: '০১৭..., +880 17..., বাংলা সংখ্যা অথবা ইমেইল ব্যবহার করতে পারবেন।',
+      ownerSecretNotConfiguredError: 'সার্ভার এনভায়রনমেন্টে CHAT_BONDHU_OWNER_INITIAL_PASSWORD এখনো সেট করা হয়নি।',
+      permanentOwnerEmailReservedError: 'এই ইমেইলটি স্থায়ী ওনার অ্যাকাউন্টের জন্য সংরক্ষিত; সাধারণ নিবন্ধন করা যাবে না।',
+      newPasswordMustDifferError: 'নতুন পাসওয়ার্ড বর্তমান পাসওয়ার্ডের থেকে ভিন্ন হতে হবে।',
+      mandatoryPasswordTitle: 'প্রাথমিক পাসওয়ার্ড পরিবর্তন বাধ্যতামূলক',
+      mandatoryPasswordSubtitle: 'নিরাপত্তার স্বার্থে প্রথমবার ওনার লগইনের পর এনভায়রনমেন্ট পাসওয়ার্ড পরিবর্তন করে নতুন শক্তিশালী পাসওয়ার্ড সেট করুন।',
+      mandatoryPasswordBadge: 'স্থায়ী ওনার লক সক্রিয়',
+      ownerApprovalRequiredError: 'স্থায়ী ওনার Rakib-এর অনুমোদন ছাড়া অ্যাডমিন বা মডারেটর ক্ষমতা সক্রিয় হবে না।',
+      adminApprovalNote: 'শুধুমাত্র স্থায়ী ওনার Rakib (rmr290141@gmail.com) কর্তৃক অনুমোদিত অ্যাডমিন ও সুপার অ্যাডমিনরাই এই পোর্টালে প্রবেশ করতে পারবেন।',
     },
     home: {
       greetingPrefix: 'শুভ সময়',
@@ -555,6 +698,26 @@ export const translations: Record<Language, TranslationBundle> = {
       announcementPrefix: 'ঘোষণা:',
       giftSentToast: 'গিফট পাঠানো হয়েছে!',
       noPermission: 'এই কাজের জন্য আপনার রোল অনুমতি নেই।',
+      mediaStageTitle: 'রুম মিডিয়া স্টেজ ও কনভার্টার',
+      mediaTabAudioVideo: 'অডিও / ভিডিও',
+      mediaTabConverter: 'কনভার্টার',
+      mediaTabYoutube: 'ইউটিউব',
+      mediaTabPhoto: 'ছবি শেয়ার',
+      pickMediaBtn: 'অডিও বা ভিডিও ফাইল বাছাই করুন',
+      shareToStageBtn: 'রুমে প্লে / শেয়ার করুন',
+      clearMediaBtn: 'স্টেজ থেকে সরান',
+      youtubePlaceholder: 'YouTube ভিডিও লিংক দিন (যেমন: https://youtu.be/...)',
+      youtubePlayBtn: 'ইউটিউব ভিডিও চালান',
+      youtubeInvalidError: 'অনুগ্রহ করে সঠিক YouTube ভিডিও লিংক দিন।',
+      convertToWavBtn: 'WAV অডিওতে কনভার্ট করুন',
+      convertingLabel: 'ব্রাউজারে কনভার্ট হচ্ছে...',
+      downloadWavBtn: 'কনভার্টেড WAV ডাউনলোড',
+      converterDesc: 'ব্রাউজার-সমর্থিত অডিও বা ভিডিও ফাইল থেকে সরাসরি স্ট্যান্ডার্ড .WAV অডিও তৈরি করে রুমে চালান বা ডাউনলোড করুন।',
+      converterUnsupportedNote: 'যেসব বড় ভিডিও কোডেক ব্রাউজারে ডিকোড হয় না, সেগুলোর জন্য সার্ভার-সাইড FFmpeg সার্ভিস প্রয়োজন।',
+      pickPhotoBtn: 'গ্যালারি থেকে ছবি বাছাই করুন',
+      sharedByLabel: 'শেয়ার করেছেন:',
+      recordVoiceBtn: 'মাইক রেকর্ড (WebM)',
+      stopRecordBtn: 'রেকর্ডিং থামান',
     },
     call: {
       audioCallTitle: 'এইচডি ভয়েস কল',
@@ -591,6 +754,30 @@ export const translations: Record<Language, TranslationBundle> = {
       transactionsTitle: 'ডায়মন্ড লেনদেনের ইতিহাস',
       noTransactions: 'এখনো কোনো লেনদেন হয়নি।',
       bonusLabel: 'বোনাস',
+      paymentNumbersTitle: 'অফিসিয়াল পেমেন্ট ও সাপোর্ট নম্বর',
+      bkashLabel: 'বিকাশ (bKash)',
+      nagadLabel: 'নগদ (Nagad)',
+      whatsappSupportLabel: 'হোয়াটসঅ্যাপ সাপোর্ট',
+      whatsappContactBtn: 'WhatsApp-এ যোগাযোগ করুন',
+      requestTopupTitle: 'ডায়মন্ড টপ-আপ অনুরোধ পাঠান',
+      selectPackageLabel: 'প্যাকেজ নির্বাচন করুন',
+      paymentMethodLabel: 'পেমেন্ট মাধ্যম',
+      senderNumberLabel: 'যে নম্বর থেকে টাকা পাঠিয়েছেন',
+      senderNumberPlaceholder: 'যেমন: 01712345678',
+      trxIdLabel: 'ট্রানজেকশন আইডি (TrxID)',
+      trxIdPlaceholder: 'যেমন: 8K7A29M41B',
+      submitPaymentBtn: 'যাচাইয়ের জন্য অনুরোধ পাঠান',
+      paymentPendingTitle: 'অনুরোধ জমা হয়েছে (যাচাই অপেক্ষমাণ)',
+      paymentPendingHint: 'টাকা পাঠানোর পর TrxID জমা দিন। শুধুমাত্র ওনার যাচাই করে অনুমোদন দিলে আপনার অ্যাকাউন্টে ডায়মন্ড যুক্ত হবে।',
+      myPaymentRequestsTitle: 'আমার পেমেন্ট অনুরোধসমূহ',
+      noPaymentRequests: 'এখনো কোনো পেমেন্ট অনুরোধ জমা দেওয়া হয়নি।',
+      statusPending: 'অপেক্ষমাণ',
+      statusApproved: 'অনুমোদিত',
+      statusRejected: 'বাতিল',
+      duplicateTrxError: 'এই TrxID দিয়ে আগেই একটি অনুরোধ জমা দেওয়া হয়েছে।',
+      invalidTrxError: 'সঠিক TrxID দিন (কমপক্ষে ৬টি ইংরেজি অক্ষর/সংখ্যা)।',
+      invalidPaymentPhoneError: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।',
+      priceBdtUnit: 'টাকা',
     },
     vip: {
       title: 'চ্যাট বন্ধু ভিআইপি ক্লাব',
@@ -631,16 +818,88 @@ export const translations: Record<Language, TranslationBundle> = {
       changePasswordBtn: 'পাসওয়ার্ড হালনাগাদ করুন',
       passwordUpdatedSuccess: 'পাসওয়ার্ড পরিবর্তন হয়েছে এবং পুরনো সেশন বাতিল করা হয়েছে।',
       passwordIncorrectError: 'বর্তমান পাসওয়ার্ড সঠিক নয়।',
+      staffApplyTitle: 'অ্যাডমিন / মডারেটর অনুমোদনের আবেদন',
+      staffApplySubtitle: 'ওনার Rakib যাচাই করে অনুমোদন না দেওয়া পর্যন্ত কোনো অ্যাডমিন বা মডারেটর ক্ষমতা চালু হবে না।',
+      staffApplyRoleLabel: 'আবেদনকৃত দায়িত্ব',
+      staffApplyReasonLabel: 'অভিজ্ঞতা বা কারণ (ঐচ্ছিক)',
+      staffApplyReasonPlaceholder: 'কেন আপনি মডারেটর বা অ্যাডমিন হতে চান লিখুন...',
+      staffApplyBtn: 'ওনারের অনুমোদনের জন্য পাঠান',
+      staffStatusPending: 'ওনারের অনুমোদন অপেক্ষমাণ',
+      staffStatusApproved: 'ওনার কর্তৃক অনুমোদিত',
+      staffStatusRejected: 'ওনার কর্তৃক প্রত্যাখ্যাত',
+      staffStatusRevoked: 'ক্ষমতা বাতিল করা হয়েছে',
+      staffRequestAlreadyPendingError: 'আপনার একটি অনুরোধ ইতোমধ্যে ওনারের বিবেচনাধীন রয়েছে।',
     },
     ownerConsole: {
       title: 'সুরক্ষিত ওনার ম্যানেজমেন্ট প্যানেল',
-      subtitle: 'সুপার অ্যাডমিন কর্তৃক নির্ধারিত আপনার ভয়েস রুম ও ওনারশিপ নিয়ন্ত্রণ দেখুন।',
+      subtitle: 'ইউজার নিয়ন্ত্রণ, বিকাশ/নগদ/হোয়াটসঅ্যাপ নম্বর সেটিংস, ডায়মন্ড প্যাকেজ ও পেমেন্ট অনুমোদন পরিচালনা করুন।',
       managedRoomsTitle: 'আপনার নির্ধারিত ভয়েস রুমসমূহ',
       noManagedRooms: 'এই মুহূর্তে আপনার জন্য কোনো নির্ধারিত রুম নেই।',
       roleBadge: 'অনুমোদিত ওনার',
       openRoomBtn: 'রুমে প্রবেশ করুন',
       accessDeniedTitle: 'প্রবেশাধিকার সংরক্ষিত',
       accessDeniedDesc: 'এই ওনার প্যানেল শুধুমাত্র সুপার অ্যাডমিন কর্তৃক নিয়োগপ্রাপ্ত ওনারদের জন্য।',
+      tabUsers: 'ইউজার ব্যবস্থাপনা',
+      tabPayments: 'পেমেন্ট সেটিংস',
+      tabRequests: 'পেমেন্ট অনুরোধ',
+      tabDiamonds: 'ডায়মন্ড ও প্যাকেজ',
+      tabRooms: 'ভয়েস রুম',
+      searchUsersPlaceholder: 'নাম, বন্ধু আইডি বা ফোন/ইমেইল দিয়ে খুঁজুন...',
+      paymentSettingsTitle: 'বিকাশ, নগদ ও হোয়াটসঅ্যাপ নম্বর হালনাগাদ',
+      bkashInputLabel: 'বিকাশ নম্বর (bKash)',
+      nagadInputLabel: 'নগদ নম্বর (Nagad)',
+      whatsappInputLabel: 'হোয়াটসঅ্যাপ সাপোর্ট নম্বর',
+      savePaymentSettingsBtn: 'পেমেন্ট নম্বর সংরক্ষণ করুন',
+      paymentSettingsSaved: 'পেমেন্ট ও হোয়াটসঅ্যাপ নম্বর সফলভাবে আপডেট হয়েছে।',
+      diamondManageTitle: 'ইউজারের ডায়মন্ড সমন্বয় (ফ্রি / যোগ / কর্তন)',
+      selectUserLabel: 'ইউজার নির্বাচন করুন',
+      diamondActionLabel: 'কার্যক্রম',
+      actionFreeGrant: 'ফ্রি ডায়মন্ড দিন',
+      actionAddDiamonds: 'ডায়মন্ড যোগ করুন',
+      actionDeductDiamonds: 'ডায়মন্ড কর্তন করুন',
+      diamondAmountLabel: 'ডায়মন্ড সংখ্যা',
+      diamondReasonLabel: 'কারণ বা নোট (ঐচ্ছিক)',
+      applyDiamondBtn: 'ডায়মন্ড আপডেট করুন',
+      packagesManageTitle: 'ডায়মন্ড প্যাকেজ তৈরি ও নিয়ন্ত্রণ',
+      createPackageBtn: 'নতুন প্যাকেজ যোগ করুন',
+      packageNameLabel: 'প্যাকেজের নাম (English)',
+      packageNameBnLabel: 'প্যাকেজের নাম (বাংলা)',
+      packageDiamondsLabel: 'মূল ডায়মন্ড',
+      packageBonusLabel: 'বোনাস ডায়মন্ড',
+      packagePriceLabel: 'মূল্য (টাকা)',
+      packageActiveLabel: 'চালু',
+      packageClosedLabel: 'বন্ধ',
+      toggleActiveBtn: 'চালু করুন',
+      toggleCloseBtn: 'বন্ধ করুন',
+      requestsTitle: 'ইউজারের ম্যানুয়াল পেমেন্ট অনুরোধ',
+      approveBtn: 'অনুমোদন ও ডায়মন্ড দিন',
+      rejectBtn: 'বাতিল করুন',
+      ledgerTitle: 'সম্পূর্ণ ডায়মন্ড লেনদেন ইতিহাস',
+      tabAdmins: 'অ্যাডমিন ও মডারেটর নিয়ন্ত্রণ',
+      adminGovTitle: 'ওনার-নিয়ন্ত্রিত অ্যাডমিন ও মডারেটর অনুমতি ব্যবস্থা',
+      adminGovSubtitle: 'শুধুমাত্র স্থায়ী ওনার Rakib নতুন অ্যাডমিন/সুপার অ্যাডমিন/মডারেটর তৈরি, অনুমোদন, প্রত্যাখ্যান ও অপসারণ করতে পারবেন।',
+      createAdminCardTitle: 'নতুন অ্যাডমিন তৈরি করুন',
+      createModCardTitle: 'মডারেটর তৈরি করুন',
+      modeNewAccountLabel: 'নতুন অ্যাকাউন্ট তৈরি',
+      modeExistingUserLabel: 'বিদ্যমান ইউজার নির্বাচন',
+      staffNameLabel: 'পূর্ণ নাম',
+      staffEmailLabel: 'ইমেইল বা মোবাইল নম্বর',
+      staffPasswordLabel: 'পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',
+      staffRoleLabel: 'দায়িত্ব নির্বাচন করুন',
+      staffNoteLabel: 'অনুমোদন নোট (ঐচ্ছিক)',
+      createNewAdminBtn: 'নতুন অ্যাডমিন তৈরি ও অনুমোদন',
+      createModeratorBtn: 'মডারেটর তৈরি ও অনুমোদন',
+      pendingRequestsTitle: 'অপেক্ষমাণ অ্যাডমিন ও মডারেটর অনুরোধ',
+      noPendingAdminRequests: 'কোনো অপেক্ষমাণ অ্যাডমিন বা মডারেটর অনুরোধ নেই।',
+      approveAdminBtn: 'অ্যাডমিন অনুমোদন করুন',
+      rejectAdminBtn: 'অনুরোধ বাতিল করুন',
+      allAdminsTitle: 'সব অনুমোদিত অ্যাডমিন ও সুপার অ্যাডমিন',
+      allModeratorsTitle: 'সব অনুমোদিত মডারেটর',
+      removeAdminBtn: 'অ্যাডমিন অপসারণ',
+      removeModeratorBtn: 'মডারেটর অপসারণ',
+      permissionHistoryTitle: 'অ্যাডমিন অনুমতির সম্পূর্ণ ইতিহাস',
+      noPermissionHistory: 'এখনো কোনো অনুমতি পরিবর্তন রেকর্ড হয়নি।',
+      assignedRoomsLabel: 'নির্ধারিত রুমসমূহ (মডারেটরের জন্য)',
     },
     admin: {
       title: 'সুপার অ্যাডমিন কন্ট্রোল প্যানেল',
@@ -652,6 +911,7 @@ export const translations: Record<Language, TranslationBundle> = {
       tabUsers: 'ইউজার ও রোল',
       tabRooms: 'ভয়েস রুম নিয়ন্ত্রণ',
       tabReports: 'অভিযোগ ও নিরাপত্তা',
+      tabPayments: 'পেমেন্ট ও লেনদেন',
       tabAuditLogs: 'অ্যাডমিন অ্যাক্টিভিটি লগ',
       tabSettings: 'সিস্টেম সেটিংস',
       tabArchitecture: 'ব্যাকএন্ড আর্কিটেকচার',
@@ -693,9 +953,15 @@ export const translations: Record<Language, TranslationBundle> = {
       settingsBannerLabel: 'সিস্টেম রক্ষণাবেক্ষণ বা জরুরি ঘোষণা (ঐচ্ছিক)',
       settingsBannerPlaceholder: 'যেমন: রাত ১২টায় সার্ভার রক্ষণাবেক্ষণ চলবে...',
       saveSettingsBtn: 'সিস্টেম সেটিংস সংরক্ষণ করুন',
-      superAdminOnlyNote: 'রোল পরিবর্তন, ওনার নিয়োগ ও সিস্টেম সেটিংস শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত।',
+      superAdminOnlyNote: 'রোল পরিবর্তন ও সিস্টেম সেটিংস শুধুমাত্র সুপার অ্যাডমিনের জন্য; স্থায়ী ওনার অ্যাকাউন্ট অপরিবর্তনীয়।',
+      permanentOwnerLockedBadge: 'স্থায়ী ওনার (লক করা)',
       accessDeniedTitle: 'অননুমোদিত প্রবেশ প্রতিহত হয়েছে',
       accessDeniedDesc: 'সুপার অ্যাডমিন ড্যাশবোর্ড দেখার জন্য আপনার অনুমোদিত সার্ভার সেশন নেই।',
+      ownerControlledBadge: 'ওনার নিয়ন্ত্রিত',
+      nominateAdminBtn: 'অ্যাডমিন প্রস্তাব পাঠান',
+      nominateModBtn: 'মডারেটর প্রস্তাব পাঠান',
+      nominationSentToast: 'স্থায়ী ওনার Rakib-এর অনুমোদনের জন্য প্রস্তাব পাঠানো হয়েছে।',
+      ownerApprovalGateNote: 'ওনার-নিয়ন্ত্রিত নীতি: সুপার অ্যাডমিন সরাসরি অ্যাডমিন বা মডারেটর নিয়োগ/অপসারণ করতে পারবেন না—শুধু ওনারের কাছে প্রস্তাব পাঠাতে পারবেন।',
     },
   },
   en: {
@@ -754,19 +1020,29 @@ export const translations: Record<Language, TranslationBundle> = {
       adminLoginTitle: 'Protected Admin Login',
       adminLoginSubtitle: 'Server-verified authentication required for authorized Admin and Super Admin accounts.',
       adminLoginBtn: 'Sign In to Admin Console',
-      ownerLoginTitle: 'Protected Owner Login',
-      ownerLoginSubtitle: 'Access reserved exclusively for Owners appointed by the Super Administrator.',
-      ownerLoginBtn: 'Sign In as Owner',
+      ownerLoginTitle: 'Permanent Owner Portal (Rakib)',
+      ownerLoginSubtitle: 'Access verified strictly against the server-configured Permanent Owner email and hashed password.',
+      ownerLoginBtn: 'Sign In as Permanent Owner',
       adminEmailLabel: 'Admin / Owner Email',
       adminNameLabel: 'Super Admin Display Name',
       rateLimitedError: 'Too many failed login attempts. Please wait a few minutes and try again.',
       usePrivilegedPortalError: 'Please sign in via the Protected Admin & Owner Portal below.',
       unauthorizedAdminError: 'Invalid admin credentials or account lacks admin authorization.',
-      unauthorizedOwnerError: 'Invalid owner credentials or account is not an appointed Owner.',
+      unauthorizedOwnerError: 'Invalid Permanent Owner email or password.',
       accountSuspendedError: 'This account is currently suspended.',
       accountBannedError: 'This account has been permanently banned.',
       accountExistsError: 'An account with this phone or email already exists.',
       privilegedRegBlockedError: 'Privileged roles cannot be created via public registration.',
+      invalidCredentialsError: 'Incorrect phone/email or password.',
+      phoneFormatHint: 'Accepts 017..., +880 17..., Bengali digits (০১৭...), or email.',
+      ownerSecretNotConfiguredError: 'Server environment secret CHAT_BONDHU_OWNER_INITIAL_PASSWORD is not configured yet.',
+      permanentOwnerEmailReservedError: 'This email is reserved for the Permanent Owner account.',
+      newPasswordMustDifferError: 'New password must be different from your current password.',
+      mandatoryPasswordTitle: 'Mandatory Password Update Required',
+      mandatoryPasswordSubtitle: 'For security, update your initial environment password to a new strong password (8+ characters) before accessing the Owner Panel.',
+      mandatoryPasswordBadge: 'Permanent Owner Lock Active',
+      ownerApprovalRequiredError: 'Admin and Moderator authority requires explicit approval from Permanent Owner Rakib.',
+      adminApprovalNote: 'Only Admins and Super Admins approved by Permanent Owner Rakib (rmr290141@gmail.com) may sign in here.',
     },
     home: {
       greetingPrefix: 'Good to see you',
@@ -903,6 +1179,26 @@ export const translations: Record<Language, TranslationBundle> = {
       announcementPrefix: 'Notice:',
       giftSentToast: 'Gift sent to the stage!',
       noPermission: 'Your current room role does not permit this action.',
+      mediaStageTitle: 'Room Media Stage & Converter',
+      mediaTabAudioVideo: 'Audio / Video',
+      mediaTabConverter: 'Converter',
+      mediaTabYoutube: 'YouTube',
+      mediaTabPhoto: 'Share Photo',
+      pickMediaBtn: 'Choose Audio or Video File',
+      shareToStageBtn: 'Play / Share in Room',
+      clearMediaBtn: 'Remove from Stage',
+      youtubePlaceholder: 'Paste YouTube link (e.g., https://youtu.be/...)',
+      youtubePlayBtn: 'Play YouTube Video',
+      youtubeInvalidError: 'Please enter a valid YouTube video URL.',
+      convertToWavBtn: 'Convert to WAV Audio',
+      convertingLabel: 'Converting in browser...',
+      downloadWavBtn: 'Download Converted WAV',
+      converterDesc: 'Decode browser-supported audio or video files into standard .WAV audio for room playback or download.',
+      converterUnsupportedNote: 'Large or proprietary video containers not decodable by browser audio APIs require server-side FFmpeg.',
+      pickPhotoBtn: 'Choose Photo from Device',
+      sharedByLabel: 'Shared by:',
+      recordVoiceBtn: 'Record Mic (WebM)',
+      stopRecordBtn: 'Stop Recording',
     },
     call: {
       audioCallTitle: 'HD Audio Call',
@@ -939,6 +1235,30 @@ export const translations: Record<Language, TranslationBundle> = {
       transactionsTitle: 'Diamond Ledger',
       noTransactions: 'No transactions recorded yet.',
       bonusLabel: 'Bonus',
+      paymentNumbersTitle: 'Official Payment & Support Numbers',
+      bkashLabel: 'bKash',
+      nagadLabel: 'Nagad',
+      whatsappSupportLabel: 'WhatsApp Support',
+      whatsappContactBtn: 'Contact on WhatsApp',
+      requestTopupTitle: 'Submit Diamond Top-up Request',
+      selectPackageLabel: 'Select Package',
+      paymentMethodLabel: 'Payment Method',
+      senderNumberLabel: 'Your Sender Number',
+      senderNumberPlaceholder: 'e.g., 01712345678',
+      trxIdLabel: 'Transaction ID (TrxID)',
+      trxIdPlaceholder: 'e.g., 8K7A29M41B',
+      submitPaymentBtn: 'Submit Request for Verification',
+      paymentPendingTitle: 'Request Submitted (Pending Verification)',
+      paymentPendingHint: 'After sending funds, submit your TrxID. Diamonds are credited only once the Owner verifies and approves it.',
+      myPaymentRequestsTitle: 'My Payment Requests',
+      noPaymentRequests: 'No payment requests submitted yet.',
+      statusPending: 'Pending',
+      statusApproved: 'Approved',
+      statusRejected: 'Rejected',
+      duplicateTrxError: 'This TrxID has already been submitted.',
+      invalidTrxError: 'Enter a valid TrxID (6+ alphanumeric characters).',
+      invalidPaymentPhoneError: 'Enter a valid 11-digit mobile number.',
+      priceBdtUnit: 'BDT',
     },
     vip: {
       title: 'Chat Bondhu VIP Club',
@@ -979,16 +1299,88 @@ export const translations: Record<Language, TranslationBundle> = {
       changePasswordBtn: 'Update Password',
       passwordUpdatedSuccess: 'Password updated and previous sessions invalidated.',
       passwordIncorrectError: 'Current password is incorrect.',
+      staffApplyTitle: 'Apply for Admin / Moderator Review',
+      staffApplySubtitle: 'Permissions stay inactive until Permanent Owner Rakib explicitly approves your request.',
+      staffApplyRoleLabel: 'Requested Role',
+      staffApplyReasonLabel: 'Reason / Note (optional)',
+      staffApplyReasonPlaceholder: 'Explain why you are requesting staff access...',
+      staffApplyBtn: 'Submit Request to Owner',
+      staffStatusPending: 'Pending Owner Approval',
+      staffStatusApproved: 'Approved by Owner',
+      staffStatusRejected: 'Rejected by Owner',
+      staffStatusRevoked: 'Permissions Revoked',
+      staffRequestAlreadyPendingError: 'You already have a pending permission request awaiting Owner review.',
     },
     ownerConsole: {
       title: 'Protected Owner Console',
-      subtitle: 'Manage ownership responsibilities and voice rooms authorized by the Super Admin.',
+      subtitle: 'Manage platform users, bKash/Nagad/WhatsApp numbers, diamond packages, and payment approvals.',
       managedRoomsTitle: 'Assigned & Hosted Voice Rooms',
       noManagedRooms: 'No rooms are currently assigned to your Owner account.',
       roleBadge: 'Verified Owner',
       openRoomBtn: 'Enter Room',
       accessDeniedTitle: 'Owner Authorization Required',
       accessDeniedDesc: 'Only Owners appointed by the Super Administrator can access this console.',
+      tabUsers: 'User Management',
+      tabPayments: 'Payment Settings',
+      tabRequests: 'Payment Requests',
+      tabDiamonds: 'Diamonds & Packages',
+      tabRooms: 'Voice Rooms',
+      searchUsersPlaceholder: 'Search by name, Bondhu ID, or phone/email...',
+      paymentSettingsTitle: 'Update bKash, Nagad & WhatsApp Numbers',
+      bkashInputLabel: 'bKash Number',
+      nagadInputLabel: 'Nagad Number',
+      whatsappInputLabel: 'WhatsApp Support Number',
+      savePaymentSettingsBtn: 'Save Payment Numbers',
+      paymentSettingsSaved: 'Payment & WhatsApp numbers saved.',
+      diamondManageTitle: 'Adjust User Diamonds (Free / Add / Deduct)',
+      selectUserLabel: 'Select User',
+      diamondActionLabel: 'Action',
+      actionFreeGrant: 'Grant Free Diamonds',
+      actionAddDiamonds: 'Add Diamonds',
+      actionDeductDiamonds: 'Deduct Diamonds',
+      diamondAmountLabel: 'Diamond Amount',
+      diamondReasonLabel: 'Reason / Note (optional)',
+      applyDiamondBtn: 'Apply Diamond Update',
+      packagesManageTitle: 'Diamond Packages Management',
+      createPackageBtn: 'Create Package',
+      packageNameLabel: 'Package Name (English)',
+      packageNameBnLabel: 'Package Name (Bengali)',
+      packageDiamondsLabel: 'Diamonds',
+      packageBonusLabel: 'Bonus Diamonds',
+      packagePriceLabel: 'Price (BDT)',
+      packageActiveLabel: 'Active',
+      packageClosedLabel: 'Closed',
+      toggleActiveBtn: 'Enable',
+      toggleCloseBtn: 'Close',
+      requestsTitle: 'Manual Payment Requests',
+      approveBtn: 'Approve & Credit',
+      rejectBtn: 'Reject',
+      ledgerTitle: 'Full Diamond Transaction History',
+      tabAdmins: 'Admin & Mod Governance',
+      adminGovTitle: 'Owner-Controlled Admin & Moderator Permissions',
+      adminGovSubtitle: 'Only Permanent Owner Rakib can create, approve, reject, or remove Admins, Super Admins, and Moderators.',
+      createAdminCardTitle: 'Create New Admin',
+      createModCardTitle: 'Create Moderator',
+      modeNewAccountLabel: 'Create New Account',
+      modeExistingUserLabel: 'Appoint Existing User',
+      staffNameLabel: 'Full Name',
+      staffEmailLabel: 'Email or Mobile Number',
+      staffPasswordLabel: 'Password (min 8 chars)',
+      staffRoleLabel: 'Select Staff Role',
+      staffNoteLabel: 'Approval Note (optional)',
+      createNewAdminBtn: 'Create & Approve Admin',
+      createModeratorBtn: 'Create & Approve Moderator',
+      pendingRequestsTitle: 'View Pending Requests',
+      noPendingAdminRequests: 'No pending Admin or Moderator approval requests.',
+      approveAdminBtn: 'Approve Admin',
+      rejectAdminBtn: 'Reject Admin',
+      allAdminsTitle: 'View All Admins & Super Admins',
+      allModeratorsTitle: 'View All Moderators',
+      removeAdminBtn: 'Remove Admin',
+      removeModeratorBtn: 'Remove Moderator',
+      permissionHistoryTitle: 'Admin Permission History',
+      noPermissionHistory: 'No permission changes recorded yet.',
+      assignedRoomsLabel: 'Assigned Voice Rooms (Moderators)',
     },
     admin: {
       title: 'Super Admin Control Console',
@@ -1000,6 +1392,7 @@ export const translations: Record<Language, TranslationBundle> = {
       tabUsers: 'Users & Roles',
       tabRooms: 'Live Rooms',
       tabReports: 'Safety Queue',
+      tabPayments: 'Payments & Ledger',
       tabAuditLogs: 'Activity Log',
       tabSettings: 'System Settings',
       tabArchitecture: 'Security Contracts',
@@ -1041,9 +1434,15 @@ export const translations: Record<Language, TranslationBundle> = {
       settingsBannerLabel: 'System Maintenance Notice (optional)',
       settingsBannerPlaceholder: 'e.g., Scheduled maintenance tonight at 12 AM...',
       saveSettingsBtn: 'Save System Settings',
-      superAdminOnlyNote: 'Role elevation, Owner appointments, and system settings are restricted to Super Admin only.',
+      superAdminOnlyNote: 'Role elevation and system settings are restricted to Super Admin; the Permanent Owner account is locked.',
+      permanentOwnerLockedBadge: 'Permanent Owner (Locked)',
       accessDeniedTitle: 'Unauthorized Access Blocked',
       accessDeniedDesc: 'You do not have an authenticated Admin or Super Admin session.',
+      ownerControlledBadge: 'Owner Controlled',
+      nominateAdminBtn: 'Request Admin Approval',
+      nominateModBtn: 'Request Mod Approval',
+      nominationSentToast: 'Approval request submitted to Permanent Owner Rakib.',
+      ownerApprovalGateNote: 'Owner-Controlled Policy: Super Admins cannot directly appoint or modify Admins or Moderators—submit a request to Owner Rakib instead.',
     },
   },
 };

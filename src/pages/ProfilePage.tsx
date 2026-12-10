@@ -22,6 +22,7 @@ export function ProfilePage() {
     currentUser,
     updateUserProfile,
     changePassword,
+    requestStaffPermission,
     preferences,
     togglePreference,
     setRoute,
@@ -38,6 +39,11 @@ export function ProfilePage() {
   const [pwMessage, setPwMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
+  const [applyRole, setApplyRole] = useState<'moderator' | 'admin'>('moderator');
+  const [applyReason, setApplyReason] = useState('');
+  const [applyFeedback, setApplyFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [applySubmitting, setApplySubmitting] = useState(false);
+
   if (!currentUser) return null;
 
   const displayName = language === 'bn' ? currentUser.nameBn : currentUser.name;
@@ -45,9 +51,27 @@ export function ProfilePage() {
   const displayBio = language === 'bn' ? currentUser.bioBn : currentUser.bio;
 
   const isPrivilegedAdmin =
-    currentUser.platformRole === 'super_admin' || currentUser.platformRole === 'admin';
-  const isPrivilegedOwner =
-    currentUser.platformRole === 'owner' || currentUser.platformRole === 'super_admin';
+    (currentUser.platformRole === 'super_admin' || currentUser.platformRole === 'admin') &&
+    currentUser.approvedByOwner === true &&
+    currentUser.adminApprovalStatus === 'approved';
+  const isPrivilegedOwner = currentUser.platformRole === 'owner';
+
+  const handleStaffApply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setApplyFeedback(null);
+    setApplySubmitting(true);
+    try {
+      const res = await requestStaffPermission(applyRole, applyReason.trim() || undefined);
+      if (res.ok) {
+        setApplyReason('');
+        setApplyFeedback({ ok: true, text: t.profile.staffStatusPending });
+      } else {
+        setApplyFeedback({ ok: false, text: res.error ?? t.auth.invalidFields });
+      }
+    } finally {
+      setApplySubmitting(false);
+    }
+  };
 
   const openEditor = () => {
     setEditName(displayName);
@@ -260,6 +284,91 @@ export function ProfilePage() {
           </div>
         </section>
       </div>
+
+      {/* Owner-Controlled Staff Application Card (Users cannot become Admin/Moderator without Rakib's approval) */}
+      {!isPrivilegedOwner && !isPrivilegedAdmin && (
+        <section className="bg-white rounded-3xl border border-[#EAE1F4] p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#1A1329]">
+              <ShieldCheck className="h-4 w-4 text-purple-600" />
+              <h3>{t.profile.staffApplyTitle}</h3>
+            </div>
+            {currentUser.adminApprovalStatus && currentUser.adminApprovalStatus !== 'none' && (
+              <span
+                className={`self-start px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                  currentUser.adminApprovalStatus === 'approved'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : currentUser.adminApprovalStatus === 'pending'
+                    ? 'bg-amber-50 text-amber-800'
+                    : 'bg-rose-50 text-rose-700'
+                }`}
+              >
+                {currentUser.adminApprovalStatus === 'pending'
+                  ? t.profile.staffStatusPending
+                  : currentUser.adminApprovalStatus === 'approved'
+                  ? t.profile.staffStatusApproved
+                  : currentUser.adminApprovalStatus === 'revoked'
+                  ? t.profile.staffStatusRevoked
+                  : t.profile.staffStatusRejected}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-[#53486B]">{t.profile.staffApplySubtitle}</p>
+
+          {currentUser.adminApprovalStatus !== 'pending' && (
+            <form onSubmit={handleStaffApply} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#4E3D6E] mb-1">
+                  {t.profile.staffApplyRoleLabel}
+                </label>
+                <select
+                  value={applyRole}
+                  onChange={(e) => setApplyRole(e.target.value as 'moderator' | 'admin')}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5D9F2] bg-[#FAF8FC] text-xs font-semibold"
+                >
+                  <option value="moderator">Moderator</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#4E3D6E] mb-1">
+                  {t.profile.staffApplyReasonLabel}
+                </label>
+                <input
+                  type="text"
+                  value={applyReason}
+                  onChange={(e) => setApplyReason(e.target.value)}
+                  placeholder={t.profile.staffApplyReasonPlaceholder}
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#E5D9F2] bg-[#FAF8FC] text-xs"
+                />
+              </div>
+
+              {applyFeedback && (
+                <p
+                  className={`sm:col-span-3 text-xs font-medium rounded-xl px-3.5 py-2 border ${
+                    applyFeedback.ok
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                  }`}
+                >
+                  {applyFeedback.text}
+                </p>
+              )}
+
+              <div className="sm:col-span-3 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={applySubmitting}
+                  className="min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-semibold disabled:opacity-60"
+                >
+                  {t.profile.staffApplyBtn}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
 
       {/* Password Security Card */}
       <section className="bg-white rounded-3xl border border-[#EAE1F4] p-6 space-y-4">

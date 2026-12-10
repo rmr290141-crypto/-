@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Avatar } from '../components/common/Avatar';
 import { GiftIcon } from '../components/common/GiftIcon';
+import { RoomMediaPanel } from '../components/voice/RoomMediaPanel';
 import { useApp } from '../context/AppContext';
 import { GIFT_CATALOG } from '../data/mockData';
 import { voiceRoomService } from '../services/apiClient';
@@ -191,100 +192,104 @@ export function VoiceRoomPage() {
 
       {/* Main Stage + Chat/Audience/Permissions Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Speaker Seats Grid */}
-        <section className="lg:col-span-7 bg-gradient-to-b from-[#2B1258] via-[#3A176A] to-[#4B1A6B] text-white rounded-3xl p-5 sm:p-6 shadow-sm">
-          <div
-            className={`grid gap-4 sm:gap-5 ${
-              activeRoom.totalSeats === 6 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'
-            }`}
-          >
-            {activeRoom.seats.map((seat) => {
-              const occupied = Boolean(seat.userId);
-              const seatName = language === 'bn' ? seat.nameBn : seat.name;
-              const isSelf = seat.userId === currentUser.id;
+        {/* Speaker Seats Grid + Room Media Stage */}
+        <div className="lg:col-span-7 space-y-5">
+          <section className="bg-gradient-to-b from-[#2B1258] via-[#3A176A] to-[#4B1A6B] text-white rounded-3xl p-5 sm:p-6 shadow-sm">
+            <div
+              className={`grid gap-4 sm:gap-5 ${
+                activeRoom.totalSeats === 6 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'
+              }`}
+            >
+              {activeRoom.seats.map((seat) => {
+                const occupied = Boolean(seat.userId);
+                const seatName = language === 'bn' ? seat.nameBn : seat.name;
+                const isSelf = seat.userId === currentUser.id;
 
-              return (
-                <div key={seat.seatNumber} className="flex flex-col items-center text-center gap-2">
-                  <div className="relative">
-                    <button
-                      onClick={() => handleSeatClick(seat)}
-                      className={`h-20 w-20 sm:h-22 sm:w-22 rounded-full flex items-center justify-center transition-transform active:scale-95 ${
-                        occupied
-                          ? 'bg-white/10'
-                          : seat.isLocked
-                          ? 'bg-black/30 border border-white/15'
-                          : 'bg-white/10 border border-dashed border-purple-300/50 hover:bg-white/20'
-                      }`}
-                    >
-                      {occupied && seat.avatar ? (
-                        <Avatar
-                          src={seat.avatar}
-                          name={seatName ?? ''}
-                          size="lg"
-                          vipTier={seat.vipTier}
-                          showSpeakingRing={!seat.isMuted && seat.isSpeaking}
-                        />
-                      ) : seat.isLocked ? (
-                        <Lock className="h-5 w-5 text-purple-200/80" />
-                      ) : (
-                        <Plus className="h-6 w-6 text-purple-200" />
-                      )}
-                    </button>
-
-                    {occupied && (
-                      <span
-                        className={`absolute -bottom-1 right-0 h-6 w-6 rounded-full flex items-center justify-center border-2 border-[#351562] ${
-                          seat.isMuted ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'
+                return (
+                  <div key={seat.seatNumber} className="flex flex-col items-center text-center gap-2">
+                    <div className="relative">
+                      <button
+                        onClick={() => handleSeatClick(seat)}
+                        className={`h-20 w-20 sm:h-22 sm:w-22 rounded-full flex items-center justify-center transition-transform active:scale-95 ${
+                          occupied
+                            ? 'bg-white/10'
+                            : seat.isLocked
+                            ? 'bg-black/30 border border-white/15'
+                            : 'bg-white/10 border border-dashed border-purple-300/50 hover:bg-white/20'
                         }`}
                       >
-                        {seat.isMuted ? (
-                          <MicOff className="h-3 w-3" />
+                        {occupied && seat.avatar ? (
+                          <Avatar
+                            src={seat.avatar}
+                            name={seatName ?? ''}
+                            size="lg"
+                            vipTier={seat.vipTier}
+                            showSpeakingRing={!seat.isMuted && seat.isSpeaking}
+                          />
+                        ) : seat.isLocked ? (
+                          <Lock className="h-5 w-5 text-purple-200/80" />
                         ) : (
-                          <Mic className="h-3 w-3" />
-                        )}
-                      </span>
-                    )}
-
-                    {/* Lock Toggle Shortcut for Empty Seat when Owner/Admin */}
-                    {!occupied && perms.canLockSeats && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSeatLock(seat.seatNumber);
-                        }}
-                        title={seat.isLocked ? t.voiceRoom.unlockSeat : t.voiceRoom.lockSeat}
-                        className="absolute -top-1 -right-1 h-7 w-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"
-                      >
-                        {seat.isLocked ? (
-                          <Unlock className="h-3.5 w-3.5" />
-                        ) : (
-                          <Lock className="h-3.5 w-3.5" />
+                          <Plus className="h-6 w-6 text-purple-200" />
                         )}
                       </button>
-                    )}
-                  </div>
 
-                  <div className="min-w-0 w-full">
-                    <p className="text-xs font-semibold truncate">
-                      {occupied
-                        ? `${seatName}${isSelf ? ` (${t.voiceRoom.youBadge})` : ''}`
-                        : seat.isLocked
-                        ? t.voiceRoom.seatLocked
-                        : `${seat.seatNumber}. ${t.voiceRoom.seatEmpty}`}
-                    </p>
-                    {occupied && (
-                      <p className="text-[11px] text-pink-200 font-medium truncate">
-                        {roleLabel(seat.role)} ·{' '}
-                        <span className="tabular-nums">{seat.receivedDiamonds}</span>
+                      {occupied && (
+                        <span
+                          className={`absolute -bottom-1 right-0 h-6 w-6 rounded-full flex items-center justify-center border-2 border-[#351562] ${
+                            seat.isMuted ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'
+                          }`}
+                        >
+                          {seat.isMuted ? (
+                            <MicOff className="h-3 w-3" />
+                          ) : (
+                            <Mic className="h-3 w-3" />
+                          )}
+                        </span>
+                      )}
+
+                      {/* Lock Toggle Shortcut for Empty Seat when Owner/Admin */}
+                      {!occupied && perms.canLockSeats && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSeatLock(seat.seatNumber);
+                          }}
+                          title={seat.isLocked ? t.voiceRoom.unlockSeat : t.voiceRoom.lockSeat}
+                          className="absolute -top-1 -right-1 h-7 w-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"
+                        >
+                          {seat.isLocked ? (
+                            <Unlock className="h-3.5 w-3.5" />
+                          ) : (
+                            <Lock className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 w-full">
+                      <p className="text-xs font-semibold truncate">
+                        {occupied
+                          ? `${seatName}${isSelf ? ` (${t.voiceRoom.youBadge})` : ''}`
+                          : seat.isLocked
+                          ? t.voiceRoom.seatLocked
+                          : `${seat.seatNumber}. ${t.voiceRoom.seatEmpty}`}
                       </p>
-                    )}
+                      {occupied && (
+                        <p className="text-[11px] text-pink-200 font-medium truncate">
+                          {roleLabel(seat.role)} ·{' '}
+                          <span className="tabular-nums">{seat.receivedDiamonds}</span>
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+
+          <RoomMediaPanel />
+        </div>
 
         {/* Right Side: Live Chat, Audience Queue, and Role Permissions/Bans */}
         <section className="lg:col-span-5 bg-white rounded-3xl border border-[#EAE1F4] flex flex-col h-[460px] overflow-hidden">

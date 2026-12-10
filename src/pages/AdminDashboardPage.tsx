@@ -2,8 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
   Ban,
   CheckCircle2,
+  Clock,
   Crown,
   Gem,
   Lock,
@@ -14,13 +17,11 @@ import {
   ShieldAlert,
   ShieldCheck,
   Users,
-  X,
   XCircle,
 } from 'lucide-react';
 import { Avatar } from '../components/common/Avatar';
 import { useApp } from '../context/AppContext';
 import { BACKEND_CONTRACTS } from '../data/mockData';
-import { User } from '../types';
 
 export function AdminDashboardPage() {
   const {
@@ -32,26 +33,23 @@ export function AdminDashboardPage() {
     voiceRooms,
     reports,
     auditLogs,
+    adminPermissionRequests,
+    adminPaymentRequests,
+    adminTransactions,
     systemSettings,
     moderateAdminUser,
-    assignAdminRole,
-    appointOwner,
-    removeOwner,
+    nominateStaffForOwnerApproval,
     closeVoiceRoom,
     resolveReport,
     updateSystemSettings,
   } = useApp();
 
   const [tab, setTab] = useState<
-    'users' | 'rooms' | 'reports' | 'audit' | 'settings' | 'architecture'
+    'users' | 'rooms' | 'reports' | 'payments' | 'audit' | 'settings' | 'architecture'
   >('users');
   const [userSearch, setUserSearch] = useState('');
   const [auditSearch, setAuditSearch] = useState('');
   const [auditOutcome, setAuditOutcome] = useState<'all' | 'allowed' | 'denied'>('all');
-
-  const [ownerModalUser, setOwnerModalUser] = useState<User | null>(null);
-  const [ownerPasswordInput, setOwnerPasswordInput] = useState('');
-  const [ownerModalError, setOwnerModalError] = useState<string | null>(null);
 
   const [publicRegDraft, setPublicRegDraft] = useState(systemSettings.publicRegistrationEnabled);
   const [strictOwnerDraft, setStrictOwnerDraft] = useState(systemSettings.strictOwnerVerification);
@@ -68,7 +66,9 @@ export function AdminDashboardPage() {
   }, [systemSettings]);
 
   const isAuthorizedAdmin =
-    currentUser?.platformRole === 'super_admin' || currentUser?.platformRole === 'admin';
+    (currentUser?.platformRole === 'super_admin' || currentUser?.platformRole === 'admin') &&
+    currentUser?.approvedByOwner === true &&
+    currentUser?.adminApprovalStatus === 'approved';
   const isSuperAdmin = currentUser?.platformRole === 'super_admin';
 
   const filteredUsers = useMemo(() => {
@@ -123,23 +123,6 @@ export function AdminDashboardPage() {
 
   const openReportsCount = reports.filter((r) => r.status === 'open').length;
   const totalDiamonds = adminUsers.reduce((acc, u) => acc + u.diamonds, 0);
-
-  const handleAppointOwnerSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ownerModalUser) return;
-    setOwnerModalError(null);
-    if (ownerPasswordInput.trim().length < 8) {
-      setOwnerModalError(t.admin.ownerPasswordLabel);
-      return;
-    }
-    const res = await appointOwner(ownerModalUser.id, ownerPasswordInput.trim());
-    if (!res.ok) {
-      setOwnerModalError(res.error ?? t.admin.superAdminOnlyNote);
-      return;
-    }
-    setOwnerModalUser(null);
-    setOwnerPasswordInput('');
-  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,6 +199,7 @@ export function AdminDashboardPage() {
             { id: 'users', label: t.admin.tabUsers },
             { id: 'rooms', label: t.admin.tabRooms },
             { id: 'reports', label: `${t.admin.tabReports} (${openReportsCount})` },
+            { id: 'payments', label: `${t.admin.tabPayments} (${adminPaymentRequests.length})` },
             { id: 'audit', label: `${t.admin.tabAuditLogs} (${auditLogs.length})` },
             ...(isSuperAdmin ? [{ id: 'settings' as const, label: t.admin.tabSettings }] : []),
             { id: 'architecture', label: t.admin.tabArchitecture },
@@ -249,12 +233,10 @@ export function AdminDashboardPage() {
                 className="w-full min-h-[40px] pl-10 pr-3 rounded-xl bg-[#FAF8FC] border border-[#EAE1F4] text-xs text-[#1A1329] focus:outline-none focus:border-purple-600"
               />
             </div>
-            {!isSuperAdmin && (
-              <p className="text-xs text-[#6E6287] flex items-center gap-1.5">
-                <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
-                <span>{t.admin.superAdminOnlyNote}</span>
-              </p>
-            )}
+            <p className="text-xs text-[#6E6287] flex items-center gap-1.5">
+              <ShieldAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+              <span>{t.admin.ownerApprovalGateNote}</span>
+            </p>
           </div>
 
           <div className="overflow-x-auto">
@@ -271,10 +253,15 @@ export function AdminDashboardPage() {
               <tbody className="divide-y divide-[#F5EFFB] text-sm">
                 {filteredUsers.map((u) => {
                   const uName = language === 'bn' ? u.nameBn : u.name;
-                  const canModerateTarget =
-                    u.id !== currentUser.id &&
-                    (isSuperAdmin ||
-                      (u.platformRole !== 'super_admin' && u.platformRole !== 'owner'));
+                  const isStaffOrOwner =
+                    u.platformRole === 'owner' ||
+                    u.platformRole === 'super_admin' ||
+                    u.platformRole === 'admin' ||
+                    u.platformRole === 'moderator';
+                  const canModerateTarget = u.id !== currentUser.id && !isStaffOrOwner;
+                  const hasPendingApproval = adminPermissionRequests.some(
+                    (req) => req.targetUserId === u.id && req.status === 'pending',
+                  );
                   return (
                     <tr key={u.id} className="hover:bg-[#FAF8FC]">
                       <td className="py-3 px-4">
@@ -317,59 +304,52 @@ export function AdminDashboardPage() {
                             </button>
                           )}
 
-                          {/* Super Admin Exclusive Role & Owner Governance */}
-                          {isSuperAdmin && u.platformRole !== 'super_admin' && (
-                            <>
-                              {u.platformRole !== 'owner' ? (
-                                <>
-                                  <button
-                                    onClick={() =>
-                                      void assignAdminRole(
-                                        u.id,
-                                        u.platformRole === 'moderator' ? 'user' : 'moderator',
-                                      )
-                                    }
-                                    className="min-h-[34px] px-2.5 rounded-lg border border-[#E5D9F2] text-xs font-semibold text-purple-800 hover:bg-[#F5EFFB] whitespace-nowrap"
-                                  >
-                                    {u.platformRole === 'moderator'
-                                      ? t.admin.makeUser
-                                      : t.admin.makeModerator}
-                                  </button>
-                                  <button
-                                    onClick={() =>
-                                      void assignAdminRole(
-                                        u.id,
-                                        u.platformRole === 'admin' ? 'user' : 'admin',
-                                      )
-                                    }
-                                    className="min-h-[34px] px-2.5 rounded-lg border border-purple-200 bg-purple-50 text-xs font-semibold text-purple-900 hover:bg-purple-100 whitespace-nowrap"
-                                  >
-                                    {u.platformRole === 'admin'
-                                      ? t.admin.makeUser
-                                      : t.admin.makeAdmin}
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setOwnerModalUser(u);
-                                      setOwnerPasswordInput('');
-                                      setOwnerModalError(null);
-                                    }}
-                                    className="min-h-[34px] px-2.5 rounded-lg bg-[#1A1329] text-white text-xs font-semibold hover:bg-[#2C2144] flex items-center gap-1 whitespace-nowrap"
-                                  >
-                                    <Crown className="h-3 w-3 text-pink-400" />
-                                    <span>{t.admin.appointOwner}</span>
-                                  </button>
-                                </>
-                              ) : (
+                          {/* Only Permanent Owner Rakib can approve/remove Admin, Super Admin, and Moderator roles */}
+                          {u.platformRole === 'owner' ? (
+                            <span className="min-h-[34px] px-2.5 rounded-lg bg-[#1A1329] text-white text-xs font-semibold flex items-center gap-1 whitespace-nowrap">
+                              <Crown className="h-3 w-3 text-pink-400" />
+                              <span>{t.admin.permanentOwnerLockedBadge}</span>
+                            </span>
+                          ) : isStaffOrOwner ? (
+                            <span className="min-h-[34px] px-2.5 rounded-lg bg-[#FAF8FC] border border-[#E5D9F2] text-[#53486B] text-xs font-semibold flex items-center gap-1 whitespace-nowrap">
+                              <Lock className="h-3 w-3 text-purple-600" />
+                              <span>{t.admin.ownerControlledBadge}</span>
+                            </span>
+                          ) : isSuperAdmin ? (
+                            hasPendingApproval ? (
+                              <span className="min-h-[34px] px-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-1 whitespace-nowrap">
+                                <Clock className="h-3 w-3" />
+                                <span>{t.profile.staffStatusPending}</span>
+                              </span>
+                            ) : (
+                              <>
                                 <button
-                                  onClick={() => void removeOwner(u.id)}
-                                  className="min-h-[34px] px-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 whitespace-nowrap"
+                                  onClick={() =>
+                                    void nominateStaffForOwnerApproval({
+                                      userId: u.id,
+                                      requestedRole: 'moderator',
+                                      reason: 'Nominated by Super Admin via Console',
+                                    })
+                                  }
+                                  className="min-h-[34px] px-2.5 rounded-lg border border-[#E5D9F2] text-xs font-semibold text-purple-800 hover:bg-[#F5EFFB] whitespace-nowrap"
                                 >
-                                  {t.admin.removeOwner}
+                                  {t.admin.nominateModBtn}
                                 </button>
-                              )}
-                            </>
-                          )}
+                                <button
+                                  onClick={() =>
+                                    void nominateStaffForOwnerApproval({
+                                      userId: u.id,
+                                      requestedRole: 'admin',
+                                      reason: 'Nominated by Super Admin via Console',
+                                    })
+                                  }
+                                  className="min-h-[34px] px-2.5 rounded-lg border border-purple-200 bg-purple-50 text-xs font-semibold text-purple-900 hover:bg-purple-100 whitespace-nowrap"
+                                >
+                                  {t.admin.nominateAdminBtn}
+                                </button>
+                              </>
+                            )
+                          ) : null}
 
                           {canModerateTarget && (
                             <>
@@ -494,6 +474,109 @@ export function AdminDashboardPage() {
             </div>
           ))}
         </section>
+      )}
+
+      {/* Tab 3b: Payment Requests & Full Diamond Ledger */}
+      {tab === 'payments' && (
+        <div className="space-y-6">
+          <section className="bg-white rounded-3xl border border-[#EAE1F4] divide-y divide-[#F5EFFB]">
+            <div className="p-5">
+              <h3 className="text-base font-bold text-[#1A1329]">{t.ownerConsole.requestsTitle}</h3>
+            </div>
+            {adminPaymentRequests.length === 0 ? (
+              <p className="p-6 text-sm text-[#6E6287] text-center">
+                {t.wallet.noPaymentRequests}
+              </p>
+            ) : (
+              adminPaymentRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-[#1A1329]">
+                      {req.userName} ({req.userBondhuId}) ·{' '}
+                      <span className="text-purple-700">
+                        {req.diamonds + req.bonusDiamonds} {t.wallet.diamondsUnit}
+                      </span>{' '}
+                      (৳{req.amountBdt})
+                    </p>
+                    <p className="text-xs font-mono text-[#53486B]">
+                      {req.method.toUpperCase()} · {req.senderNumber} → {req.targetAccountNumber} · TrxID: {req.trxId}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`px-3 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 ${
+                      req.status === 'approved'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : req.status === 'rejected'
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    {req.status === 'approved' ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : req.status === 'rejected' ? (
+                      <XCircle className="h-3.5 w-3.5" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {req.status === 'approved'
+                        ? t.wallet.statusApproved
+                        : req.status === 'rejected'
+                        ? t.wallet.statusRejected
+                        : t.wallet.statusPending}
+                    </span>
+                  </span>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="bg-white rounded-3xl border border-[#EAE1F4] divide-y divide-[#F5EFFB]">
+            <div className="p-5">
+              <h3 className="text-base font-bold text-[#1A1329]">{t.ownerConsole.ledgerTitle}</h3>
+            </div>
+            {adminTransactions.map((tx) => {
+              const positive = tx.amount >= 0;
+              return (
+                <div key={tx.id} className="p-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        positive ? 'bg-emerald-50 text-emerald-700' : 'bg-pink-50 text-pink-700'
+                      }`}
+                    >
+                      {positive ? (
+                        <ArrowDownLeft className="h-4 w-4" />
+                      ) : (
+                        <ArrowUpRight className="h-4 w-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#1A1329] truncate">
+                        {tx.userName ? `${tx.userName} (${tx.userBondhuId}) · ` : ''}
+                        {language === 'bn' ? tx.titleBn : tx.title}
+                      </p>
+                      <p className="text-xs text-[#6E6287]">
+                        {new Date(tx.timestamp).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-sm font-bold font-mono tabular-nums shrink-0 ${
+                      positive ? 'text-emerald-700' : 'text-pink-700'
+                    }`}
+                  >
+                    {positive ? `+${tx.amount}` : tx.amount}
+                  </span>
+                </div>
+              );
+            })}
+          </section>
+        </div>
       )}
 
       {/* Tab 4: Admin & Security Activity Log */}
@@ -684,77 +767,6 @@ export function AdminDashboardPage() {
             </table>
           </div>
         </section>
-      )}
-
-      {/* Super Admin Appoint Owner Modal */}
-      {ownerModalUser && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-[#EAE1F4] w-full max-w-md p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Crown className="h-5 w-5 text-pink-600" />
-                <h3 className="text-lg font-bold text-[#1A1329]">{t.admin.appointOwnerTitle}</h3>
-              </div>
-              <button
-                onClick={() => setOwnerModalUser(null)}
-                className="min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#F5EFFB] flex items-center justify-center text-[#6E6287]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-[#53486B] leading-relaxed">{t.admin.appointOwnerDesc}</p>
-
-            <div className="p-3 rounded-2xl bg-[#FAF8FC] border border-[#EAE1F4] flex items-center gap-3">
-              <Avatar src={ownerModalUser.avatar} name={ownerModalUser.name} size="sm" />
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-[#1A1329] truncate">
-                  {language === 'bn' ? ownerModalUser.nameBn : ownerModalUser.name}
-                </p>
-                <p className="text-xs text-[#6E6287] font-mono truncate">
-                  {ownerModalUser.phoneOrEmail}
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleAppointOwnerSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#4E3D6E] mb-1">
-                  {t.admin.ownerPasswordLabel}
-                </label>
-                <input
-                  type="password"
-                  value={ownerPasswordInput}
-                  onChange={(e) => setOwnerPasswordInput(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5D9F2] bg-[#FAF8FC] text-sm"
-                />
-              </div>
-
-              {ownerModalError && (
-                <p className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-                  {ownerModalError}
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOwnerModalUser(null)}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#E5D9F2] text-xs font-semibold text-[#53486B]"
-                >
-                  {t.rooms.cancel}
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[42px] px-5 rounded-xl bg-[#1A1329] text-white text-xs font-semibold"
-                >
-                  {t.admin.confirmAppointOwner}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
       )}
     </div>
   );

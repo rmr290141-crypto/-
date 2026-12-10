@@ -19,6 +19,7 @@ import {
 } from '../services/apiClient';
 import {
   AdminOverviewResponse,
+  AdminPermissionRequest,
   AdminReport,
   AdminStatusResponse,
   AppRoute,
@@ -26,11 +27,14 @@ import {
   CallSession,
   ChatAttachment,
   ChatMessage,
+  DiamondPackage,
   DiamondTransaction,
   Friend,
   GiftItem,
   Language,
   OwnerDashboardResponse,
+  PaymentRequest,
+  PaymentSettings,
   RecentActivityItem,
   RoomRole,
   SystemSettings,
@@ -38,6 +42,7 @@ import {
   VipTierId,
   VoiceRoom,
   VoiceRoomCategory,
+  VoiceRoomMediaItem,
 } from '../types';
 
 interface AppPreferences {
@@ -121,6 +126,8 @@ interface AppContextValue {
   toggleHandRaise: () => void;
   sendRoomChat: (text: string) => void;
   sendRoomGift: (gift: GiftItem, targetName: string) => Promise<{ ok: boolean; message?: string }>;
+  shareRoomMedia: (media: Omit<VoiceRoomMediaItem, 'id' | 'sharedBy' | 'sharedAt'>) => void;
+  clearRoomMedia: () => void;
   activeCall: CallSession | null;
   startCall: (friend: Friend, type: 'audio' | 'video') => void;
   endCall: () => void;
@@ -128,8 +135,17 @@ interface AppContextValue {
   toggleCallSpeaker: () => void;
   toggleCallCamera: () => void;
   switchCallType: () => void;
+  paymentSettings: PaymentSettings;
+  diamondPackages: DiamondPackage[];
+  paymentRequests: PaymentRequest[];
   transactions: DiamondTransaction[];
-  claimSandboxDiamonds: (amount: number, label: string, labelBn: string) => void;
+  refreshWalletOverview: () => Promise<void>;
+  submitPaymentRequest: (payload: {
+    packageId: string;
+    method: 'bkash' | 'nagad';
+    senderNumber: string;
+    trxId: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   sendGiftToFriend: (
     gift: GiftItem,
     recipientName: string,
@@ -144,6 +160,9 @@ interface AppContextValue {
   adminRooms: AdminOverviewResponse['rooms'];
   reports: AdminReport[];
   auditLogs: AuditLogEntry[];
+  adminPermissionRequests: AdminPermissionRequest[];
+  adminPaymentRequests: PaymentRequest[];
+  adminTransactions: DiamondTransaction[];
   systemSettings: SystemSettings;
   adminLoading: boolean;
   refreshAdminOverview: () => Promise<void>;
@@ -152,12 +171,70 @@ interface AppContextValue {
     action: 'suspend' | 'ban' | 'restore' | 'verify',
   ) => Promise<void>;
   assignAdminRole: (userId: string, role: 'admin' | 'moderator' | 'user') => Promise<void>;
+  nominateStaffForOwnerApproval: (payload: {
+    userId: string;
+    requestedRole: 'admin' | 'super_admin' | 'moderator';
+    reason?: string;
+    assignedRoomIds?: string[];
+  }) => Promise<{ ok: boolean; error?: string }>;
+  requestStaffPermission: (
+    requestedRole: 'admin' | 'moderator',
+    reason?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   appointOwner: (userId: string, ownerPassword: string) => Promise<{ ok: boolean; error?: string }>;
   removeOwner: (userId: string) => Promise<void>;
   resolveReport: (reportId: string, status: 'resolved' | 'dismissed') => Promise<void>;
   updateSystemSettings: (patch: Partial<SystemSettings>) => Promise<void>;
   ownerDashboard: OwnerDashboardResponse | null;
   refreshOwnerDashboard: () => Promise<void>;
+  createOwnerStaff: (payload: {
+    mode: 'new' | 'existing';
+    userId?: string;
+    name?: string;
+    phoneOrEmail?: string;
+    password?: string;
+    role: 'admin' | 'super_admin' | 'moderator';
+    assignedRoomIds?: string[];
+    note?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  reviewAdminPermissionRequest: (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+    assignedRoomIds?: string[],
+  ) => Promise<{ ok: boolean; error?: string }>;
+  removeOwnerStaff: (userId: string) => Promise<{ ok: boolean; error?: string }>;
+  moderateOwnerUser: (
+    userId: string,
+    action: 'suspend' | 'ban' | 'restore' | 'verify',
+  ) => Promise<{ ok: boolean; error?: string }>;
+  updatePaymentSettings: (payload: {
+    bkashNumber: string;
+    nagadNumber: string;
+    whatsappNumber: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  createDiamondPackage: (payload: {
+    name: string;
+    nameBn: string;
+    diamonds: number;
+    bonusDiamonds: number;
+    priceBdt: number;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  updateDiamondPackage: (
+    packageId: string,
+    payload: Partial<Omit<DiamondPackage, 'id' | 'createdAt'>>,
+  ) => Promise<{ ok: boolean; error?: string }>;
+  adjustUserDiamonds: (payload: {
+    userId: string;
+    action: 'free_grant' | 'add' | 'deduct';
+    amount: number;
+    reason?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  reviewPaymentRequest: (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   toastMessage: string | null;
   showToast: (msg: string) => void;
 }
@@ -169,6 +246,14 @@ const DEFAULT_SETTINGS: SystemSettings = {
   maxDefaultSeats: 8,
   rateLimitMaxAttempts: 5,
   strictOwnerVerification: true,
+};
+
+const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
+  bkashNumber: '01627230429',
+  nagadNumber: '01627230429',
+  whatsappNumber: '01605980679',
+  updatedAt: '',
+  updatedBy: '',
 };
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -197,6 +282,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [handRaisedSelf, setHandRaisedSelf] = useState(false);
 
   const [activeCall, setActiveCall] = useState<CallSession | null>(null);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(
+    DEFAULT_PAYMENT_SETTINGS,
+  );
+  const [diamondPackages, setDiamondPackages] = useState<DiamondPackage[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
   const [transactions, setTransactions] = useState<DiamondTransaction[]>(INITIAL_TRANSACTIONS);
 
   const [preferences, setPreferences] = useState<AppPreferences>({
@@ -209,6 +299,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [adminRooms, setAdminRooms] = useState<AdminOverviewResponse['rooms']>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [adminPermissionRequests, setAdminPermissionRequests] = useState<AdminPermissionRequest[]>([]);
+  const [adminPaymentRequests, setAdminPaymentRequests] = useState<PaymentRequest[]>([]);
+  const [adminTransactions, setAdminTransactions] = useState<DiamondTransaction[]>([]);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [adminLoading, setAdminLoading] = useState(false);
   const [ownerDashboard, setOwnerDashboard] = useState<OwnerDashboardResponse | null>(null);
@@ -247,8 +340,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return t.auth.privilegedRegBlockedError;
         case 'REGISTRATION_DISABLED':
           return t.auth.registrationDisabledNote;
+        case 'INVALID_CREDENTIALS':
+          return t.auth.invalidCredentialsError;
+        case 'INVALID_CREDENTIALS_FORMAT':
+        case 'INVALID_IDENTIFIER':
+          return t.auth.identifierInvalidError;
+        case 'WEAK_PASSWORD':
+          return t.auth.passwordLengthError;
+        case 'INVALID_NAME':
+          return t.auth.nameRequiredError;
         case 'CURRENT_PASSWORD_INCORRECT':
           return t.profile.passwordIncorrectError;
+        case 'DUPLICATE_TRX_ID':
+          return t.wallet.duplicateTrxError;
+        case 'INVALID_TRX_ID':
+          return t.wallet.invalidTrxError;
+        case 'INVALID_PAYMENT_PHONE':
+          return t.wallet.invalidPaymentPhoneError;
+        case 'INSUFFICIENT_DIAMONDS':
+          return t.wallet.insufficientDiamonds;
+        case 'OWNER_SECRET_NOT_CONFIGURED':
+          return t.auth.ownerSecretNotConfiguredError;
+        case 'PERMANENT_OWNER_EMAIL_RESERVED':
+          return t.auth.permanentOwnerEmailReservedError;
+        case 'NEW_PASSWORD_MUST_DIFFER':
+          return t.auth.newPasswordMustDifferError;
+        case 'PASSWORD_CHANGE_REQUIRED':
+          return t.auth.mandatoryPasswordTitle;
+        case 'OWNER_APPROVAL_REQUIRED':
+          return t.auth.ownerApprovalRequiredError;
+        case 'REQUEST_ALREADY_PENDING':
+          return t.profile.staffRequestAlreadyPendingError;
+        case 'WEAK_ADMIN_PASSWORD':
+          return t.ownerConsole.staffPasswordLabel;
+        case 'OWNER_LOCKED_PERMANENT':
+        case 'CANNOT_MODIFY_PERMANENT_OWNER':
+          return t.admin.permanentOwnerLockedBadge;
         default:
           return t.auth.invalidFields;
       }
@@ -268,25 +395,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshPublicPaymentConfig = useCallback(async () => {
+    const res = await walletService.getPublicConfig();
+    if (res.ok && res.data) {
+      setPaymentSettings(res.data.paymentSettings);
+      setDiamondPackages(res.data.packages);
+    }
+  }, []);
+
+  const refreshWalletOverview = useCallback(async () => {
+    if (!accessToken) return;
+    const res = await walletService.getOverview(accessToken);
+    if (res.ok && res.data) {
+      setPaymentSettings(res.data.paymentSettings);
+      setDiamondPackages(res.data.packages);
+      setPaymentRequests(res.data.paymentRequests);
+      setTransactions(res.data.transactions);
+      setCurrentUser((prev) =>
+        prev ? { ...prev, diamonds: res.data!.diamonds } : null,
+      );
+    }
+  }, [accessToken]);
+
   useEffect(() => {
     void refreshAdminStatus();
-  }, [refreshAdminStatus]);
+    void refreshPublicPaymentConfig();
+  }, [refreshAdminStatus, refreshPublicPaymentConfig]);
+
+  useEffect(() => {
+    if (accessToken && !currentUser?.mustChangePassword) {
+      void refreshWalletOverview();
+    }
+  }, [accessToken, currentUser?.mustChangePassword, refreshWalletOverview]);
 
   const setRoute = useCallback(
     (nextRoute: AppRoute) => {
       if (
         nextRoute === 'admin' &&
-        currentUser?.platformRole !== 'super_admin' &&
-        currentUser?.platformRole !== 'admin'
+        ((currentUser?.platformRole !== 'super_admin' &&
+          currentUser?.platformRole !== 'admin') ||
+          !currentUser?.approvedByOwner ||
+          currentUser?.adminApprovalStatus !== 'approved')
       ) {
         showToast(t.admin.accessDeniedDesc);
         return;
       }
-      if (
-        nextRoute === 'owner' &&
-        currentUser?.platformRole !== 'owner' &&
-        currentUser?.platformRole !== 'super_admin'
-      ) {
+      if (nextRoute === 'owner' && currentUser?.platformRole !== 'owner') {
         showToast(t.ownerConsole.accessDeniedDesc);
         return;
       }
@@ -422,6 +576,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, error: mapAuthError(res.error) };
     }
     setAccessToken(res.data.accessToken);
+    if (res.data.user) {
+      setCurrentUser(res.data.user);
+    } else {
+      setCurrentUser((prev) => (prev ? { ...prev, mustChangePassword: false } : null));
+    }
     showToast(t.profile.passwordUpdatedSuccess);
     return { ok: true };
   };
@@ -432,10 +591,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setAccessToken(null);
     setCurrentUser(null);
-    setAdminUsers([]);
+      setAdminUsers([]);
     setAdminRooms([]);
     setReports([]);
     setAuditLogs([]);
+    setAdminPermissionRequests([]);
+    setAdminPaymentRequests([]);
+    setAdminTransactions([]);
+    setPaymentRequests([]);
+    setTransactions(INITIAL_TRANSACTIONS);
     setOwnerDashboard(null);
     setActiveRoomId(null);
     setActiveCall(null);
@@ -445,7 +609,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshAdminOverview = useCallback(async () => {
     if (
       !accessToken ||
-      (currentUser?.platformRole !== 'super_admin' && currentUser?.platformRole !== 'admin')
+      (currentUser?.platformRole !== 'super_admin' && currentUser?.platformRole !== 'admin') ||
+      !currentUser?.approvedByOwner ||
+      currentUser?.adminApprovalStatus !== 'approved'
     ) {
       return;
     }
@@ -457,7 +623,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAdminRooms(res.data.rooms);
         setReports(res.data.reports);
         setAuditLogs(res.data.auditLogs);
+        setAdminPermissionRequests(res.data.adminPermissionRequests ?? []);
         setSystemSettings(res.data.settings);
+        if (res.data.paymentSettings) setPaymentSettings(res.data.paymentSettings);
+        if (res.data.paymentRequests) setAdminPaymentRequests(res.data.paymentRequests);
+        if (res.data.transactions) setAdminTransactions(res.data.transactions);
       }
     } finally {
       setAdminLoading(false);
@@ -467,23 +637,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshOwnerDashboard = useCallback(async () => {
     if (
       !accessToken ||
-      (currentUser?.platformRole !== 'owner' && currentUser?.platformRole !== 'super_admin')
+      currentUser?.platformRole !== 'owner' ||
+      currentUser?.mustChangePassword
     ) {
       return;
     }
     const res = await ownerService.getDashboard(accessToken);
     if (res.ok && res.data) {
       setOwnerDashboard(res.data);
+      setPaymentSettings(res.data.paymentSettings);
     }
-  }, [accessToken, currentUser]);
+  }, [accessToken, currentUser?.platformRole, currentUser?.mustChangePassword]);
 
   useEffect(() => {
+    if (currentUser?.mustChangePassword) return;
     if (route === 'admin') {
       void refreshAdminOverview();
     } else if (route === 'owner') {
       void refreshOwnerDashboard();
+    } else if (route === 'wallet') {
+      void refreshWalletOverview();
     }
-  }, [route, refreshAdminOverview, refreshOwnerDashboard]);
+  }, [route, currentUser?.mustChangePassword, refreshAdminOverview, refreshOwnerDashboard, refreshWalletOverview]);
 
   const sendMessage = async (
     friendId: string,
@@ -1056,13 +1231,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const sendRoomGift = async (gift: GiftItem, targetName: string) => {
     if (!activeRoom || !currentUser) return { ok: false };
-    const result = await walletService.sendVirtualGift({
-      senderBalance: currentUser.diamonds,
-      cost: gift.diamonds,
-      recipientName: targetName,
-      giftName: gift.name,
-      giftNameBn: gift.nameBn,
-    });
+    const result = accessToken
+      ? await walletService.sendVirtualGiftServer(accessToken, {
+          cost: gift.diamonds,
+          recipientName: targetName,
+          giftName: gift.name,
+          giftNameBn: gift.nameBn,
+        })
+      : await walletService.sendVirtualGift({
+          senderBalance: currentUser.diamonds,
+          cost: gift.diamonds,
+          recipientName: targetName,
+          giftName: gift.name,
+          giftNameBn: gift.nameBn,
+        });
     if (!result.ok || !result.data) {
       showToast(t.wallet.insufficientDiamonds);
       return { ok: false, message: t.wallet.insufficientDiamonds };
@@ -1102,6 +1284,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
     showToast(t.voiceRoom.giftSentToast);
     return { ok: true };
+  };
+
+  const shareRoomMedia = (
+    media: Omit<VoiceRoomMediaItem, 'id' | 'sharedBy' | 'sharedAt'>,
+  ) => {
+    if (!activeRoom || !currentUser) return;
+    const senderDisplay = language === 'bn' ? currentUser.nameBn : currentUser.name;
+    const now = new Date();
+    const timestamp = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes(),
+    ).padStart(2, '0')}`;
+    const item: VoiceRoomMediaItem = {
+      ...media,
+      id: `media-${Date.now()}`,
+      sharedBy: senderDisplay,
+      sharedAt: timestamp,
+    };
+    setVoiceRooms((prev) =>
+      prev.map((room) => {
+        if (room.id !== activeRoom.id) return room;
+        return {
+          ...room,
+          sharedMedia: item,
+          messages: [
+            ...room.messages,
+            {
+              id: `rm-media-${Date.now()}`,
+              senderName: senderDisplay,
+              senderRole: activeRoomRole,
+              text:
+                language === 'bn'
+                  ? `মিডিয়া স্টেজে শেয়ার করেছেন: ${item.title}`
+                  : `Shared to media stage: ${item.title}`,
+              type: 'system',
+              timestamp,
+            },
+          ],
+        };
+      }),
+    );
+  };
+
+  const clearRoomMedia = () => {
+    if (!activeRoom) return;
+    setVoiceRooms((prev) =>
+      prev.map((room) =>
+        room.id === activeRoom.id ? { ...room, sharedMedia: null } : room,
+      ),
+    );
   };
 
   const startCall = (friend: Friend, type: 'audio' | 'video') => {
@@ -1171,40 +1402,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : null,
     );
 
-  const claimSandboxDiamonds = (amount: number, label: string, labelBn: string) => {
-    if (!currentUser) return;
-    setCurrentUser((prev) => (prev ? { ...prev, diamonds: prev.diamonds + amount } : null));
-    const now = new Date();
-    const timestamp = `Today · ${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes(),
-    ).padStart(2, '0')}`;
-    setTransactions((prev) => [
-      {
-        id: `tx-${Date.now()}`,
-        type: 'preview_topup',
-        title: `Sandbox preview: ${label}`,
-        titleBn: `স্যান্ডবক্স প্রিভিউ: ${labelBn}`,
-        amount,
-        timestamp,
-      },
-      ...prev,
-    ]);
-    showToast(
-      language === 'bn'
-        ? `স্যান্ডবক্সে +${amount} ডায়মন্ড যোগ হয়েছে`
-        : `+${amount} sandbox diamonds added`,
-    );
+  const submitPaymentRequest = async (payload: {
+    packageId: string;
+    method: 'bkash' | 'nagad';
+    senderNumber: string;
+    trxId: string;
+  }) => {
+    if (!accessToken) return { ok: false, error: t.auth.invalidFields };
+    const res = await walletService.submitPaymentRequest(accessToken, payload);
+    if (!res.ok || !res.data) {
+      return { ok: false, error: mapAuthError(res.error) };
+    }
+    await refreshWalletOverview();
+    showToast(t.wallet.paymentPendingTitle);
+    return { ok: true };
   };
 
   const sendGiftToFriend = async (gift: GiftItem, recipientName: string, friendId?: string) => {
     if (!currentUser) return { ok: false };
-    const res = await walletService.sendVirtualGift({
-      senderBalance: currentUser.diamonds,
-      cost: gift.diamonds,
-      recipientName,
-      giftName: gift.name,
-      giftNameBn: gift.nameBn,
-    });
+    const res = accessToken
+      ? await walletService.sendVirtualGiftServer(accessToken, {
+          cost: gift.diamonds,
+          recipientName,
+          giftName: gift.name,
+          giftNameBn: gift.nameBn,
+        })
+      : await walletService.sendVirtualGift({
+          senderBalance: currentUser.diamonds,
+          cost: gift.diamonds,
+          recipientName,
+          giftName: gift.name,
+          giftNameBn: gift.nameBn,
+        });
     if (!res.ok || !res.data) {
       showToast(t.wallet.insufficientDiamonds);
       return { ok: false, message: t.wallet.insufficientDiamonds };
@@ -1288,7 +1517,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!accessToken) return;
     const res = await adminService.moderateUser(accessToken, userId, action);
     if (!res.ok) {
-      showToast(t.admin.superAdminOnlyNote);
+      showToast(mapAuthError(res.error));
       return;
     }
     await refreshAdminOverview();
@@ -1301,10 +1530,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!accessToken) return;
     const res = await adminService.assignRole(accessToken, userId, role);
     if (!res.ok) {
-      showToast(t.admin.superAdminOnlyNote);
+      showToast(mapAuthError(res.error));
       return;
     }
     await refreshAdminOverview();
+  };
+
+  const nominateStaffForOwnerApproval = async (payload: {
+    userId: string;
+    requestedRole: 'admin' | 'super_admin' | 'moderator';
+    reason?: string;
+    assignedRoomIds?: string[];
+  }) => {
+    if (!accessToken) return { ok: false, error: t.admin.accessDeniedDesc };
+    const res = await adminService.requestStaffApproval(accessToken, payload);
+    if (!res.ok) {
+      const msg = mapAuthError(res.error);
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    await refreshAdminOverview();
+    showToast(t.admin.nominationSentToast);
+    return { ok: true };
+  };
+
+  const requestStaffPermission = async (
+    requestedRole: 'admin' | 'moderator',
+    reason?: string,
+  ) => {
+    if (!accessToken) return { ok: false, error: t.auth.invalidFields };
+    const res = await authService.requestStaffPermission(accessToken, { requestedRole, reason });
+    if (!res.ok || !res.data) {
+      const msg = mapAuthError(res.error);
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    setCurrentUser(res.data.user);
+    showToast(t.profile.staffStatusPending);
+    return { ok: true };
   };
 
   const appointOwner = async (userId: string, ownerPassword: string) => {
@@ -1360,6 +1623,169 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const moderateOwnerUser = async (
+    userId: string,
+    action: 'suspend' | 'ban' | 'restore' | 'verify',
+  ) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.moderateUser(accessToken, userId, action);
+    if (!res.ok) {
+      const errMsg = res.error || t.ownerConsole.accessDeniedDesc;
+      showToast(errMsg);
+      return { ok: false, error: errMsg };
+    }
+    await refreshOwnerDashboard();
+    return { ok: true };
+  };
+
+  const updatePaymentSettings = async (payload: {
+    bkashNumber: string;
+    nagadNumber: string;
+    whatsappNumber: string;
+  }) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.updatePaymentSettings(accessToken, payload);
+    if (!res.ok || !res.data) {
+      return { ok: false, error: mapAuthError(res.error) };
+    }
+    setPaymentSettings(res.data.paymentSettings);
+    await refreshOwnerDashboard();
+    showToast(t.ownerConsole.paymentSettingsSaved);
+    return { ok: true };
+  };
+
+  const createDiamondPackage = async (payload: {
+    name: string;
+    nameBn: string;
+    diamonds: number;
+    bonusDiamonds: number;
+    priceBdt: number;
+  }) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.createPackage(accessToken, payload);
+    if (!res.ok) {
+      return { ok: false, error: res.error || t.auth.invalidFields };
+    }
+    await refreshOwnerDashboard();
+    await refreshPublicPaymentConfig();
+    return { ok: true };
+  };
+
+  const updateDiamondPackage = async (
+    packageId: string,
+    payload: Partial<Omit<DiamondPackage, 'id' | 'createdAt'>>,
+  ) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.updatePackage(accessToken, packageId, payload);
+    if (!res.ok) {
+      return { ok: false, error: res.error || t.auth.invalidFields };
+    }
+    await refreshOwnerDashboard();
+    await refreshPublicPaymentConfig();
+    return { ok: true };
+  };
+
+  const adjustUserDiamonds = async (payload: {
+    userId: string;
+    action: 'free_grant' | 'add' | 'deduct';
+    amount: number;
+    reason?: string;
+  }) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.adjustDiamonds(accessToken, payload);
+    if (!res.ok) {
+      return { ok: false, error: res.error || t.auth.invalidFields };
+    }
+    await refreshOwnerDashboard();
+    await refreshWalletOverview();
+    return { ok: true };
+  };
+
+  const reviewPaymentRequest = async (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+  ) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.reviewPaymentRequest(accessToken, requestId, decision, note);
+    if (!res.ok) {
+      return { ok: false, error: res.error || t.auth.invalidFields };
+    }
+    await refreshOwnerDashboard();
+    await refreshWalletOverview();
+    return { ok: true };
+  };
+
+  const createOwnerStaff = async (payload: {
+    mode: 'new' | 'existing';
+    userId?: string;
+    name?: string;
+    phoneOrEmail?: string;
+    password?: string;
+    role: 'admin' | 'super_admin' | 'moderator';
+    assignedRoomIds?: string[];
+    note?: string;
+  }) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.createStaff(accessToken, payload);
+    if (!res.ok) {
+      const msg = mapAuthError(res.error);
+      return { ok: false, error: msg };
+    }
+    await refreshOwnerDashboard();
+    showToast(
+      payload.role === 'moderator'
+        ? t.ownerConsole.createModeratorBtn
+        : t.ownerConsole.createNewAdminBtn,
+    );
+    return { ok: true };
+  };
+
+  const reviewAdminPermissionRequest = async (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+    assignedRoomIds?: string[],
+  ) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.reviewPermissionRequest(
+      accessToken,
+      requestId,
+      decision,
+      note,
+      assignedRoomIds,
+    );
+    if (!res.ok) {
+      const msg = mapAuthError(res.error);
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    await refreshOwnerDashboard();
+    showToast(
+      decision === 'approved'
+        ? t.ownerConsole.approveAdminBtn
+        : t.ownerConsole.rejectAdminBtn,
+    );
+    return { ok: true };
+  };
+
+  const removeOwnerStaff = async (userId: string) => {
+    if (!accessToken) return { ok: false, error: t.ownerConsole.accessDeniedDesc };
+    const res = await ownerService.removeStaff(accessToken, userId);
+    if (!res.ok) {
+      const msg = mapAuthError(res.error);
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    await refreshOwnerDashboard();
+    showToast(
+      language === 'bn'
+        ? 'অ্যাডমিন/মডারেটর ক্ষমতা তাৎক্ষণিক বাতিল করা হয়েছে'
+        : 'Staff permissions revoked immediately',
+    );
+    return { ok: true };
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1410,6 +1836,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleHandRaise,
         sendRoomChat,
         sendRoomGift,
+        shareRoomMedia,
+        clearRoomMedia,
         activeCall,
         startCall,
         endCall,
@@ -1417,8 +1845,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleCallSpeaker,
         toggleCallCamera,
         switchCallType,
+        paymentSettings,
+        diamondPackages,
+        paymentRequests,
         transactions,
-        claimSandboxDiamonds,
+        refreshWalletOverview,
+        submitPaymentRequest,
         sendGiftToFriend,
         activateVipPreview,
         deactivateVipPreview,
@@ -1429,17 +1861,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         adminRooms,
         reports,
         auditLogs,
+        adminPermissionRequests,
+        adminPaymentRequests,
+        adminTransactions,
         systemSettings,
         adminLoading,
         refreshAdminOverview,
         moderateAdminUser,
         assignAdminRole,
+        nominateStaffForOwnerApproval,
+        requestStaffPermission,
         appointOwner,
         removeOwner,
         resolveReport,
         updateSystemSettings,
         ownerDashboard,
         refreshOwnerDashboard,
+        createOwnerStaff,
+        reviewAdminPermissionRequest,
+        removeOwnerStaff,
+        moderateOwnerUser,
+        updatePaymentSettings,
+        createDiamondPackage,
+        updateDiamondPackage,
+        adjustUserDiamonds,
+        reviewPaymentRequest,
         toastMessage,
         showToast,
       }}

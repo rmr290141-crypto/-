@@ -1,12 +1,16 @@
 import {
   AdminOverviewResponse,
+  AdminPermissionRequest,
   AdminReport,
   AdminStatusResponse,
   AuditLogEntry,
   ChatAttachment,
   ChatMessage,
+  DiamondPackage,
   DiamondTransaction,
   OwnerDashboardResponse,
+  PaymentRequest,
+  PaymentSettings,
   RoomRole,
   SystemSettings,
   User,
@@ -107,11 +111,55 @@ export const ROOM_ROLE_PERMISSIONS: Record<RoomRole, RoomPermissionSet> = {
   },
 };
 
+const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+export function toAsciiDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (ch) => {
+    const idx = BENGALI_DIGITS.indexOf(ch);
+    return idx >= 0 ? String(idx) : ch;
+  });
+}
+
+export function normalizePhoneNumber(input: string): string {
+  const ascii = toAsciiDigits(input).trim();
+  let stripped = ascii.replace(/[\s().-]/g, '');
+  if (stripped.startsWith('00880')) {
+    stripped = `+880${stripped.slice(5)}`;
+  }
+  if (stripped.startsWith('+88001') && stripped.length === 15) {
+    stripped = `+880${stripped.slice(5)}`;
+  } else if (stripped.startsWith('88001') && stripped.length === 14) {
+    stripped = `+880${stripped.slice(4)}`;
+  } else if (stripped.startsWith('8801') && stripped.length === 13) {
+    stripped = `+${stripped}`;
+  } else if (stripped.startsWith('01') && stripped.length === 11) {
+    stripped = `+88${stripped}`;
+  } else if (/^1[3-9]\d{8}$/.test(stripped)) {
+    stripped = `+880${stripped}`;
+  }
+  return stripped;
+}
+
 export function validateEmailOrPhone(input: string): boolean {
-  const val = input.trim();
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^[+]?[\d\s-]{7,18}$/;
-  return emailRegex.test(val) || phoneRegex.test(val);
+  const ascii = toAsciiDigits(input).trim();
+  if (!ascii) return false;
+  if (ascii.includes('@')) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ascii.toLowerCase());
+  }
+  const normalized = normalizePhoneNumber(ascii);
+  return /^\+8801[3-9]\d{8}$/.test(normalized) || /^\+?\d{7,15}$/.test(normalized);
+}
+
+export function validatePaymentPhone(input: string): boolean {
+  const normalized = normalizePhoneNumber(input);
+  return /^\+8801[3-9]\d{8}$/.test(normalized) || /^\+?\d{7,15}$/.test(normalized);
+}
+
+export function buildWhatsAppLink(phone: string): string {
+  const digits = toAsciiDigits(phone).replace(/\D/g, '');
+  const international =
+    digits.startsWith('01') && digits.length === 11 ? `88${digits}` : digits;
+  return `https://wa.me/${international}`;
 }
 
 async function apiRequest<T>(
@@ -229,7 +277,7 @@ export const authService = {
     token: string,
     currentPassword: string,
     newPassword: string,
-  ): Promise<ServiceResult<{ accessToken: string; expiresInSec: number }>> {
+  ): Promise<ServiceResult<{ accessToken: string; expiresInSec: number; user?: User }>> {
     return apiRequest('/auth/change-password', {
       method: 'POST',
       token,
@@ -246,6 +294,20 @@ export const authService = {
       token,
       body: patch,
     });
+  },
+
+  async requestStaffPermission(
+    token: string,
+    payload: { requestedRole: 'admin' | 'moderator'; reason?: string },
+  ): Promise<ServiceResult<{ permissionRequest: AdminPermissionRequest; user: User }>> {
+    return apiRequest<{ permissionRequest: AdminPermissionRequest; user: User }>(
+      '/auth/permission-request',
+      {
+        method: 'POST',
+        token,
+        body: payload,
+      },
+    );
   },
 
   async logout(token: string): Promise<ServiceResult<{ ok: true }>> {
@@ -303,7 +365,60 @@ export const voiceRoomService = {
   },
 };
 
+export interface WalletOverviewResponse {
+  diamonds: number;
+  paymentSettings: PaymentSettings;
+  packages: DiamondPackage[];
+  paymentRequests: PaymentRequest[];
+  transactions: DiamondTransaction[];
+}
+
 export const walletService = {
+  async getPublicConfig(): Promise<
+    ServiceResult<{ paymentSettings: PaymentSettings; packages: DiamondPackage[] }>
+  > {
+    return apiRequest('/payments/config');
+  },
+
+  async getOverview(token: string): Promise<ServiceResult<WalletOverviewResponse>> {
+    return apiRequest<WalletOverviewResponse>('/wallet/overview', { token });
+  },
+
+  async submitPaymentRequest(
+    token: string,
+    payload: {
+      packageId: string;
+      method: 'bkash' | 'nagad';
+      senderNumber: string;
+      trxId: string;
+    },
+  ): Promise<ServiceResult<{ paymentRequest: PaymentRequest }>> {
+    return apiRequest<{ paymentRequest: PaymentRequest }>('/wallet/payment-requests', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+  },
+
+  async sendVirtualGiftServer(
+    token: string,
+    payload: {
+      cost: number;
+      recipientName: string;
+      giftName: string;
+      giftNameBn: string;
+    },
+  ): Promise<ServiceResult<{ newBalance: number; transaction: DiamondTransaction }>> {
+    return apiRequest<{ newBalance: number; transaction: DiamondTransaction }>(
+      '/wallet/gifts/send',
+      {
+        method: 'POST',
+        token,
+        body: payload,
+      },
+    );
+  },
+
   async sendVirtualGift(params: {
     senderBalance: number;
     cost: number;
@@ -369,6 +484,25 @@ export const adminService = {
     });
   },
 
+  async requestStaffApproval(
+    token: string,
+    payload: {
+      userId: string;
+      requestedRole: 'admin' | 'super_admin' | 'moderator';
+      reason?: string;
+      assignedRoomIds?: string[];
+    },
+  ): Promise<ServiceResult<{ permissionRequest: AdminPermissionRequest }>> {
+    return apiRequest<{ permissionRequest: AdminPermissionRequest }>(
+      '/admin/permission-requests',
+      {
+        method: 'POST',
+        token,
+        body: payload,
+      },
+    );
+  },
+
   async appointOwner(
     token: string,
     userId: string,
@@ -425,5 +559,142 @@ export const adminService = {
 export const ownerService = {
   async getDashboard(token: string): Promise<ServiceResult<OwnerDashboardResponse>> {
     return apiRequest<OwnerDashboardResponse>('/owner/dashboard', { token });
+  },
+
+  async searchUsers(token: string, q: string): Promise<ServiceResult<{ users: User[] }>> {
+    const query = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+    return apiRequest<{ users: User[] }>(`/owner/users${query}`, { token });
+  },
+
+  async moderateUser(
+    token: string,
+    userId: string,
+    action: 'suspend' | 'ban' | 'restore' | 'verify',
+  ): Promise<ServiceResult<{ user: User }>> {
+    return apiRequest<{ user: User }>(`/owner/users/${userId}/moderation`, {
+      method: 'PATCH',
+      token,
+      body: { action },
+    });
+  },
+
+  async updatePaymentSettings(
+    token: string,
+    payload: { bkashNumber: string; nagadNumber: string; whatsappNumber: string },
+  ): Promise<ServiceResult<{ paymentSettings: PaymentSettings }>> {
+    return apiRequest<{ paymentSettings: PaymentSettings }>('/owner/payment-settings', {
+      method: 'PATCH',
+      token,
+      body: payload,
+    });
+  },
+
+  async createPackage(
+    token: string,
+    payload: {
+      name: string;
+      nameBn: string;
+      diamonds: number;
+      bonusDiamonds: number;
+      priceBdt: number;
+      active?: boolean;
+    },
+  ): Promise<ServiceResult<{ package: DiamondPackage }>> {
+    return apiRequest<{ package: DiamondPackage }>('/owner/packages', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+  },
+
+  async updatePackage(
+    token: string,
+    packageId: string,
+    payload: Partial<Omit<DiamondPackage, 'id' | 'createdAt'>>,
+  ): Promise<ServiceResult<{ package: DiamondPackage }>> {
+    return apiRequest<{ package: DiamondPackage }>(`/owner/packages/${packageId}`, {
+      method: 'PATCH',
+      token,
+      body: payload,
+    });
+  },
+
+  async adjustDiamonds(
+    token: string,
+    payload: {
+      userId: string;
+      action: 'free_grant' | 'add' | 'deduct';
+      amount: number;
+      reason?: string;
+    },
+  ): Promise<ServiceResult<{ user: User; transaction: DiamondTransaction }>> {
+    return apiRequest<{ user: User; transaction: DiamondTransaction }>(
+      '/owner/diamonds/adjust',
+      {
+        method: 'POST',
+        token,
+        body: payload,
+      },
+    );
+  },
+
+  async reviewPaymentRequest(
+    token: string,
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+  ): Promise<ServiceResult<{ paymentRequest: PaymentRequest; user?: User }>> {
+    return apiRequest<{ paymentRequest: PaymentRequest; user?: User }>(
+      `/owner/payment-requests/${requestId}`,
+      {
+        method: 'PATCH',
+        token,
+        body: { decision, note },
+      },
+    );
+  },
+
+  async createStaff(
+    token: string,
+    payload: {
+      mode: 'new' | 'existing';
+      userId?: string;
+      name?: string;
+      phoneOrEmail?: string;
+      password?: string;
+      role: 'admin' | 'super_admin' | 'moderator';
+      assignedRoomIds?: string[];
+      note?: string;
+    },
+  ): Promise<ServiceResult<{ user: User }>> {
+    return apiRequest<{ user: User }>('/owner/staff/create', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+  },
+
+  async reviewPermissionRequest(
+    token: string,
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+    assignedRoomIds?: string[],
+  ): Promise<ServiceResult<{ permissionRequest: AdminPermissionRequest; user?: User }>> {
+    return apiRequest<{ permissionRequest: AdminPermissionRequest; user?: User }>(
+      `/owner/permission-requests/${requestId}/review`,
+      {
+        method: 'POST',
+        token,
+        body: { decision, note, assignedRoomIds },
+      },
+    );
+  },
+
+  async removeStaff(token: string, userId: string): Promise<ServiceResult<{ user: User }>> {
+    return apiRequest<{ user: User }>(`/owner/staff/${userId}`, {
+      method: 'DELETE',
+      token,
+    });
   },
 };

@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { CallOverlay } from './components/call/CallOverlay';
+import { MandatoryPasswordGate } from './components/auth/MandatoryPasswordGate';
 import { AppShell } from './components/layout/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -24,6 +25,10 @@ function ChatBondhuRouter() {
 
   if (!currentUser) {
     return <AuthPage />;
+  }
+
+  if (currentUser.mustChangePassword) {
+    return <MandatoryPasswordGate />;
   }
 
   return (

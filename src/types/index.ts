@@ -47,6 +47,12 @@ export interface User {
   suspended?: boolean;
   banned?: boolean;
   verified?: boolean;
+  mustChangePassword?: boolean;
+  ownerLocked?: boolean;
+  adminApprovalStatus?: 'none' | 'pending' | 'approved' | 'rejected' | 'revoked';
+  approvedByOwner?: boolean;
+  approvedBy?: string;
+  approvedAt?: string;
   assignedRoomIds?: string[];
 }
 
@@ -140,6 +146,16 @@ export type VoiceRoomCategory = 'all' | 'adda' | 'music' | 'poetry' | 'gaming' |
 
 export type VoiceRoomStatus = 'live' | 'full' | 'private';
 
+export interface VoiceRoomMediaItem {
+  id: string;
+  kind: 'audio' | 'video' | 'image' | 'youtube';
+  title: string;
+  url: string;
+  youtubeId?: string;
+  sharedBy: string;
+  sharedAt: string;
+}
+
 export interface VoiceRoom {
   id: string;
   title: string;
@@ -159,6 +175,7 @@ export interface VoiceRoom {
   listeners: VoiceRoomListener[];
   messages: VoiceRoomMessage[];
   bannedUsers?: BannedRoomMember[];
+  sharedMedia?: VoiceRoomMediaItem | null;
 }
 
 export interface RecentActivityItem {
@@ -204,14 +221,68 @@ export interface DiamondPackagePreview {
   referenceTier: string;
 }
 
+export interface PaymentSettings {
+  bkashNumber: string;
+  nagadNumber: string;
+  whatsappNumber: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface DiamondPackage {
+  id: string;
+  name: string;
+  nameBn: string;
+  diamonds: number;
+  bonusDiamonds: number;
+  priceBdt: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface PaymentRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  userBondhuId: string;
+  userPhoneOrEmail: string;
+  packageId: string;
+  packageName: string;
+  packageNameBn: string;
+  diamonds: number;
+  bonusDiamonds: number;
+  amountBdt: number;
+  method: 'bkash' | 'nagad';
+  senderNumber: string;
+  trxId: string;
+  targetAccountNumber: string;
+  status: 'pending' | 'approved' | 'rejected';
+  note?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
 export interface DiamondTransaction {
   id: string;
-  type: 'gift_sent' | 'gift_received' | 'bonus' | 'preview_topup';
+  userId?: string;
+  userName?: string;
+  userBondhuId?: string;
+  type:
+    | 'gift_sent'
+    | 'gift_received'
+    | 'bonus'
+    | 'preview_topup'
+    | 'owner_grant'
+    | 'owner_deduct'
+    | 'payment_approved';
   title: string;
   titleBn: string;
   amount: number;
+  balanceAfter?: number;
   timestamp: string;
   counterparty?: string;
+  actorName?: string;
 }
 
 export interface VipPlan {
@@ -276,6 +347,52 @@ export interface AdminStatusResponse {
   maintenanceBannerBn: string;
 }
 
+export interface AdminPermissionRequest {
+  id: string;
+  targetUserId: string;
+  targetName: string;
+  targetNameBn: string;
+  targetBondhuId: string;
+  targetPhoneOrEmail: string;
+  currentRole: PlatformRole;
+  requestedRole: 'admin' | 'super_admin' | 'moderator';
+  requestedById: string;
+  requestedByName: string;
+  requestedByRole: PlatformRole;
+  reason?: string;
+  assignedRoomIds?: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy?: string;
+  reviewNote?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface AdminPermissionHistoryEntry {
+  id: string;
+  targetUserId: string;
+  targetName: string;
+  targetBondhuId: string;
+  targetPhoneOrEmail: string;
+  previousRole: PlatformRole;
+  newRole: PlatformRole;
+  action:
+    | 'created_admin'
+    | 'created_super_admin'
+    | 'created_moderator'
+    | 'requested'
+    | 'approved'
+    | 'rejected'
+    | 'removed_admin'
+    | 'removed_moderator'
+    | 'blocked_attempt';
+  actorId: string;
+  actorName: string;
+  actorRole: PlatformRole;
+  note?: string;
+  timestamp: string;
+}
+
 export interface AdminOverviewResponse {
   users: User[];
   rooms: Array<{
@@ -294,9 +411,22 @@ export interface AdminOverviewResponse {
   reports: AdminReport[];
   settings: SystemSettings;
   auditLogs: AuditLogEntry[];
+  adminPermissionRequests?: AdminPermissionRequest[];
+  paymentSettings?: PaymentSettings;
+  diamondPackages?: DiamondPackage[];
+  paymentRequests?: PaymentRequest[];
+  transactions?: DiamondTransaction[];
 }
 
 export interface OwnerDashboardResponse {
   owner: User;
   managedRooms: AdminOverviewResponse['rooms'];
+  users: User[];
+  paymentSettings: PaymentSettings;
+  diamondPackages: DiamondPackage[];
+  paymentRequests: PaymentRequest[];
+  transactions: DiamondTransaction[];
+  adminPermissionRequests: AdminPermissionRequest[];
+  adminPermissionHistory: AdminPermissionHistoryEntry[];
+  auditLogs: AuditLogEntry[];
 }
